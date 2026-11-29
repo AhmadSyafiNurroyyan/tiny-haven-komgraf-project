@@ -20,7 +20,7 @@ extends Node3D
 ##   1-9 pilih alat | Klik kiri taruh | Klik kanan selesai tembok / putar
 ##   R putar | Z undo | Shift kunci grid | F5 simpan | Esc jeda
 ##   T kecepatan waktu | C ganti cuaca | J daftar tantangan
-##   Q/E atau klik tengah + geser putar kamera | Scroll zoom | WASD/Panah geser kamera
+##   Q/E atau klik tengah + geser putar kamera | PgUp/PgDn atau Shift+Scroll miringkan | Scroll zoom | WASD/Panah geser kamera
 
 const CameraRigScript = preload("res://scripts/world/camera_rig.gd")
 const WallBuilderScript = preload("res://scripts/world/wall_builder.gd")

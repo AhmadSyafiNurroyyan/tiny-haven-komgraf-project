@@ -27,6 +27,8 @@ R           putar objek
 Z           undo
 Shift       kunci ke grid
 Q / E       putar kamera
+PgUp/PgDn   kamera naik / turun
+Shift+Scroll  kamera naik / turun
 Tengah+geser  putar kamera
 Scroll      zoom
 WASD/Panah  geser kamera

@@ -69,6 +69,7 @@ Mau membagikan versi browser lewat itch.io? Lihat [docs/DEPLOY.md](docs/DEPLOY.m
 | **Tahan Shift** | Kunci posisi ke grid 0,5 m |
 | **W A S D** atau **panah** | Geser kamera |
 | **Q / E** | Putar kamera ke kiri / kanan |
+| **Page Up / Page Down** atau **Shift + Scroll** | Kamera naik (lebih dari atas) / turun (lebih datar) |
 | **Klik tengah + geser** | Putar dan miringkan kamera (kalau mouse punya tombol tengah) |
 | **Scroll** | Zoom kamera |
 | **T** | Ubah kecepatan waktu (1x, 6x, berhenti) |
@@ -152,7 +153,8 @@ Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.6.2** (terbaru, branch `main`) | Kamera bisa diputar dengan Q / E, tema Mode Bebas mengikuti level | Unduh dari Releases, atau clone biasa |
+| **v0.6.3** (terbaru, branch `main`) | Kamera bisa naik/turun (Page Up/Down atau Shift + Scroll) | Unduh dari Releases, atau clone biasa |
+| **v0.6.2** | Kamera bisa diputar dengan Q / E, tema Mode Bebas mengikuti level | `git checkout v0.6.2` |
 | **v0.6.1** | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | `git checkout v0.6.1` |
 | **v0.6** | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | `git checkout v0.6` |
 | **v0.5.2** | Siap dimainkan: ada file .exe dan versi web di Releases | `git checkout v0.5.2` |

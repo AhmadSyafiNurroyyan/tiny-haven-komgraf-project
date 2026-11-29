@@ -22,6 +22,20 @@ func _run() -> void:
 	root.add_child(world)
 	await process_frame
 
+	# Kamera (v0.6.3): bisa dimiringkan naik-turun dalam batas aman.
+	var rig = world.cam_rig
+	rig.tilt(-10.0)
+	_check(is_equal_approx(rig.pitch, rig.PITCH_MIN), "kamera naik sampai batas atas")
+	rig.tilt(10.0)
+	_check(is_equal_approx(rig.pitch, rig.PITCH_MAX), "kamera turun sampai batas bawah")
+	var dist_before: float = rig.dist
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	wheel.pressed = true
+	wheel.shift_pressed = true
+	rig._unhandled_input(wheel)
+	_check(rig.pitch < rig.PITCH_MAX and is_equal_approx(rig.dist, dist_before), "Shift + scroll memiringkan, tidak zoom")
+
 	# Siang-malam: lentera padam siang, menyala malam.
 	world.day_night.set_time(12.0)
 	_check(not world.day_night.is_night() and not world.placer.lights_on, "siang: lampu padam")
