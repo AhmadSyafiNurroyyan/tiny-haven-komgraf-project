@@ -206,7 +206,7 @@ func _open_mode_select() -> void:
 			text = "Level %d: terkunci" % (i + 1)
 		var button := UiTheme.plate_button(text, Vector2(520.0, 50.0), 16)
 		button.disabled = not unlocked
-		button.tooltip_text = data.description
+		button.tooltip_text = data.intro
 		button.pressed.connect(GameState.play_mode.bind(data.id))
 		body.add_child(_centered(button))
 

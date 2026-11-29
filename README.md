@@ -151,7 +151,8 @@ Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.6** (terbaru, branch `main`) | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | Unduh dari Releases, atau clone biasa |
+| **v0.6.1** (terbaru, branch `main`) | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | Unduh dari Releases, atau clone biasa |
+| **v0.6** | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | `git checkout v0.6` |
 | **v0.5.2** | Siap dimainkan: ada file .exe dan versi web di Releases | `git checkout v0.5.2` |
 | **v0.5.1** | Perbaikan: alat Hapus bisa menghapus tembok | `git checkout v0.5.1` |
 | **v0.5** | Siang-malam, cuaca, tantangan, domba bereaksi | `git checkout v0.5` |

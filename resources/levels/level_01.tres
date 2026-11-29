@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/level/level_data.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/level/objective_data.gd" id="2_objective"]
+[ext_resource type="Resource" path="res://resources/themes/forest.tres" id="3_theme"]
 
 [sub_resource type="Resource" id="obj_0"]
 script = ExtResource("2_objective")
@@ -35,8 +36,8 @@ target = 1
 script = ExtResource("1_level")
 id = "level_01"
 title = "Padang Awal"
-description = "Mulai dari padang kecil. Hanya ada tembok, pohon, dan batu."
-theme_id = "forest"
+intro = "Mulai dari padang kecil. Hanya ada tembok, pohon, dan batu."
+theme = ExtResource("3_theme")
 build_radius = 14.0
 tools = Array[String](["wall", "tree", "rock", "erase"])
 unlock_text = "Tanaman, Pagar, Tenda, dan Api unggun"

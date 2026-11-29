@@ -7,9 +7,11 @@ extends Resource
 
 @export var id: String = ""
 @export var title: String = ""
-@export_multiline var description: String = ""
-## Nama file tema di resources/themes/ (tanpa .tres).
-@export var theme_id: String = "forest"
+## Teks pembuka level (nama field dari rancangan teman tim).
+@export_multiline var intro: String = ""
+## Tema yang dipasang saat level ini dimulai. Level menunjuk tema, tema tidak
+## tahu apa-apa soal level, jadi mengganti tema tidak merusak progres pemain.
+@export var theme: ThemeData
 ## Jari-jari lingkaran area bangun dalam meter. Level berikutnya lebih luas.
 @export var build_radius: float = 14.0
 ## Alat yang bisa dipakai di level ini (id alat di main.gd, misalnya "tree").

@@ -14,6 +14,11 @@ extends Node
 
 signal lights_changed(on: bool)
 signal new_day
+## Sinyal dari rancangan teman tim: NightLight mendengarkan daylight_changed
+## supaya lampu bisa memudar pelan, bukan langsung nyala atau padam.
+signal daylight_changed(daylight: float)
+signal became_night
+signal became_day
 
 ## Panjang satu hari penuh dalam detik pada kecepatan 1x.
 @export var day_length: float = 300.0
@@ -31,6 +36,8 @@ var theme: ThemeData = ThemeData.new()
 var speed_index := 0
 ## 0 = siang penuh, 1 = malam penuh.
 var darkness: float = 1.0
+## Kebalikan darkness: 0 = tengah malam, 1 = siang penuh.
+var daylight: float = 0.0
 ## Diisi oleh sistem cuaca: 0 = cerah, 1 = mendung tebal.
 var overcast: float = 0.0
 
@@ -44,6 +51,10 @@ var _lights_on := true
 ## daripada Forward+, jadi semua energi cahaya dikali faktor ini.
 static func light_scale() -> float:
 	return 0.6 if RenderingServer.get_current_rendering_method() == "gl_compatibility" else 1.0
+
+func _ready() -> void:
+	# NightLight mencari siklus ini lewat grup, jadi lampu tidak perlu disambungkan manual.
+	add_to_group("day_night")
 
 func setup(light: DirectionalLight3D, env: Environment, sky: ShaderMaterial, ground: StandardMaterial3D = null) -> void:
 	_light = light
@@ -81,37 +92,44 @@ func _update(force: bool) -> void:
 	if _light == null:
 		return
 	var sun_height := sin((time_of_day - 6.0) / 24.0 * TAU)
-	var daylight := smoothstep(-0.12, 0.25, sun_height)
+	daylight = smoothstep(-0.12, 0.25, sun_height)
 	# Senja: paling kuat saat matahari dekat cakrawala.
 	var dusk := clampf(1.0 - absf(sun_height) / 0.3, 0.0, 1.0)
 	darkness = 1.0 - daylight
 
-	# Matahari di atas cakrawala saat siang; bulan di posisi cermin saat malam.
+	# Matahari melintas di arah theme.sun_azimuth (rancangan teman tim).
+	# Saat malam lampu yang sama menjadi bulan, datang dari arah berlawanan.
 	var elevation := maxf(asin(absf(sun_height)), deg_to_rad(12.0))
-	var azimuth := time_of_day / 24.0 * TAU + PI * 0.25
+	var azimuth := deg_to_rad(theme.sun_azimuth) + (0.0 if sun_height >= 0.0 else PI)
 	_light.rotation = Vector3(-elevation, azimuth, 0.0)
 
 	var body_color := theme.moon_color.lerp(theme.sun_color, daylight).lerp(theme.dusk_color, dusk * 0.6)
 	var cloud_dim := 1.0 - overcast * 0.55
 	_light.light_color = body_color
-	_light.light_energy = lerpf(0.7, 1.1, daylight) * lerpf(0.35, 1.0, 1.0 - dusk * 0.7) * cloud_dim * light_scale()
+	_light.light_energy = theme.light_energy(daylight) * lerpf(0.35, 1.0, 1.0 - dusk * 0.7) * cloud_dim * light_scale()
 
 	var grey := Color(0.45, 0.47, 0.55)
-	var top := theme.night_top.lerp(theme.day_top, daylight).lerp(grey * 0.6, overcast * 0.6)
-	var horizon := theme.night_horizon.lerp(theme.day_horizon, daylight).lerp(theme.dusk_horizon, dusk * 0.7).lerp(grey, overcast * 0.6)
+	var top := theme.sky_top(daylight).lerp(grey * 0.6, overcast * 0.6)
+	var horizon := theme.sky_horizon(daylight).lerp(theme.dusk_horizon, dusk * 0.7).lerp(grey, overcast * 0.6)
 	_sky.set_shader_parameter("top_color", top)
 	_sky.set_shader_parameter("horizon_color", horizon)
-	_sky.set_shader_parameter("ground_color", theme.night_sky_ground.lerp(theme.day_sky_ground, daylight))
+	_sky.set_shader_parameter("ground_color", theme.ground_horizon(daylight))
 	_sky.set_shader_parameter("night_factor", darkness)
 	_sky.set_shader_parameter("cloud_cover", overcast)
 
-	_env.ambient_light_energy = lerpf(0.85, 0.22, daylight) * cloud_dim * light_scale()
+	_env.ambient_light_energy = theme.ambient_energy(daylight) * cloud_dim * light_scale()
+	_env.glow_intensity = theme.glow_intensity(daylight)
 	if _ground:
-		_ground.albedo_color = theme.night_grass.lerp(theme.day_grass, daylight)
-	_env.fog_light_color = theme.night_fog.lerp(theme.day_fog, daylight).lerp(grey, overcast * 0.5)
-	_env.fog_density = lerpf(0.012, 0.002, daylight) + overcast * 0.012
+		_ground.albedo_color = theme.ground_color(daylight)
+	_env.fog_light_color = theme.fog_color(daylight).lerp(grey, overcast * 0.5)
+	_env.fog_density = theme.fog_density(daylight) + overcast * 0.012
 
+	daylight_changed.emit(daylight)
 	var want_on := is_night()
 	if force or want_on != _lights_on:
 		_lights_on = want_on
 		lights_changed.emit(want_on)
+		if want_on:
+			became_night.emit()
+		else:
+			became_day.emit()

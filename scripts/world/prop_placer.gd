@@ -57,6 +57,8 @@ var _rng := RandomNumberGenerator.new()
 var _scene_cache: Dictionary = {}
 ## Iterasi 5: lentera dan api unggun hanya menyala saat gelap (diatur DayNightCycle).
 var lights_on := true
+## Iterasi 6: model pohon dari tema aktif (ThemeData.tree_scenes). Kosong = MODELS.
+var tree_files: Array[String] = []
 
 func _ready() -> void:
 	_rng.randomize()
@@ -79,7 +81,7 @@ func _roll_variant() -> void:
 	if not MODELS.has(tool_id):
 		_ghost_file = ""
 		return
-	var files: Array = MODELS[tool_id]
+	var files: Array = tree_files if tool_id == "tree" and not tree_files.is_empty() else MODELS[tool_id]
 	_ghost_file = files[_rng.randi() % files.size()]
 	var range_v: Vector2 = SCALE_RANGE.get(tool_id, Vector2.ONE)
 	_ghost_scale = _rng.randf_range(range_v.x, range_v.y)
@@ -165,7 +167,8 @@ func undo_last() -> bool:
 	node.queue_free()
 	return true
 
-## Nyalakan atau padamkan semua lentera dan api unggun.
+## Nyalakan atau padamkan bara api dan kaca lentera. Cahayanya sendiri
+## diatur NightLight yang memudar pelan mengikuti DayNightCycle.
 func set_lights(on: bool) -> void:
 	lights_on = on
 	for node in _placed:
@@ -181,6 +184,12 @@ func _apply_night(node: Node, on: bool) -> void:
 		if child.has_meta("night_glow"):
 			var mat: StandardMaterial3D = child.get_meta("night_glow")
 			mat.emission_energy_multiplier = 2.5 if on else 0.15
+
+## Semua NightLight langsung ke tingkat nyala yang benar (tanpa memudar).
+func snap_lights() -> void:
+	for light in find_children("*", "OmniLight3D", true, false):
+		if light is NightLight:
+			light.snap()
 
 ## Posisi semua objek dengan alat tertentu, misalnya semua api unggun.
 func positions_of(id: String) -> Array[Vector3]:
@@ -245,13 +254,14 @@ func _make_ghost(node: Node) -> void:
 
 ## Api unggun: model kayu + cahaya oranye berkedip + percikan bara.
 func _decorate_campfire(node: Node3D) -> void:
-	var light := FlickerLight.new()
+	# Cahaya api memakai NightLight dari teman tim: memudar pelan dan berkedip.
+	var light := NightLight.new()
 	light.position = Vector3(0.0, 0.6, 0.0)
-	light.light_color = FIRE_WARM
-	light.base_energy = 2.6 * DayNightCycle.light_scale()
+	light.warm_color = FIRE_WARM
+	light.max_energy = 2.6
+	light.flicker = true
 	light.omni_range = 7.5
 	light.shadow_enabled = true
-	light.set_meta("night_only", true)
 	node.add_child(light)
 
 	var embers := CPUParticles3D.new()
@@ -308,13 +318,12 @@ func _build_lantern() -> Node3D:
 	var cap := _add_mesh(root, cap_mesh, Vector3(0.0, 0.71, 0.0))
 	cap.rotation.y = PI / 4.0
 
-	var light := OmniLight3D.new()
+	var light := NightLight.new()
 	light.position = Vector3(0.0, 0.62, 0.0)
-	light.light_color = LANTERN_WARM
-	light.light_energy = 1.4 * DayNightCycle.light_scale()
+	light.warm_color = LANTERN_WARM
+	light.max_energy = 1.4
 	light.omni_range = 4.0
 	light.omni_attenuation = 1.4
-	light.set_meta("night_only", true)
 	root.add_child(light)
 	return root
 

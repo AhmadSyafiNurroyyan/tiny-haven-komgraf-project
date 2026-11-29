@@ -104,6 +104,7 @@ func _ready() -> void:
 	walls = WallBuilderScript.new()
 	add_child(walls)
 	placer = PropPlacer.new()
+	placer.tree_files = ThemeManager.current.tree_files()
 	add_child(placer)
 	_wall_marker = _make_marker()
 	add_child(_wall_marker)
@@ -133,6 +134,8 @@ func _ready() -> void:
 	for i in TOOLS.size():
 		hud.set_tool_locked(i, not allowed_tools.has(TOOLS[i]["id"]))
 	LevelManager.progress_changed.connect(_on_progress_changed)
+	LevelManager.objective_completed.connect(func(objective: ObjectiveData) -> void:
+		hud.show_toast("Tujuan selesai: " + objective.title))
 	LevelManager.level_completed.connect(_on_level_completed)
 
 	day_night = DayNightCycle.new()
@@ -163,6 +166,8 @@ func _ready() -> void:
 		weather.auto_change = false
 		weather.set_kind(clampi(GameState.debug_weather, 0, Weather.LABELS.size() - 1) as Weather.Kind)
 		weather.snap_to_target()
+	# Lampu yang dibuat sebelum jam diatur langsung disesuaikan, tidak memudar dulu.
+	placer.snap_lights()
 	select_tool(0)
 	_update_stats()
 	_update_world_info()
@@ -205,10 +210,8 @@ func _setup_mode() -> void:
 	if not allowed_tools.has("erase"):
 		allowed_tools.append("erase")
 
-func _on_progress_changed(objective: ObjectiveData, count: int) -> void:
+func _on_progress_changed(_objective: ObjectiveData, _count: int) -> void:
 	_refresh_challenges()
-	if count >= objective.target:
-		hud.show_toast("Tujuan selesai: " + objective.title)
 
 func _on_level_completed(done_level: LevelData) -> void:
 	save_world()
@@ -319,7 +322,10 @@ func _setup_ground() -> void:
 func _build_border_forest() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	var trees: Array = PropPlacer.MODELS["tree"]
+	# Iterasi 6: hutan pembatas memakai pohon dari tema (pohon gugur, pinus bersalju, ...).
+	var trees: Array = ThemeManager.current.tree_files()
+	if trees.is_empty():
+		trees = PropPlacer.MODELS["tree"]
 	var forest := Node3D.new()
 	forest.name = "BorderForest"
 	add_child(forest)

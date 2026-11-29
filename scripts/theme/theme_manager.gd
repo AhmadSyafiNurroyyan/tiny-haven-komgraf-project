@@ -11,6 +11,10 @@ const THEME_DIR := "res://resources/themes/"
 const THEME_IDS: Array[String] = ["forest", "autumn", "winter"]
 
 var current: ThemeData
+## Nama dari rancangan teman tim; sama dengan current.
+var current_theme: ThemeData:
+	get:
+		return current
 
 func _ready() -> void:
 	current = get_theme("forest")
@@ -32,3 +36,13 @@ func apply(theme: ThemeData) -> void:
 
 func apply_id(id: String) -> void:
 	apply(get_theme(id))
+
+## Nama fungsi dari rancangan teman tim, supaya kode mereka tetap jalan.
+func set_theme(theme: ThemeData) -> void:
+	apply(theme)
+
+func set_theme_by_path(path: String) -> void:
+	if not ResourceLoader.exists(path):
+		push_warning("Tema tidak ditemukan: " + path)
+		return
+	apply(load(path) as ThemeData)

@@ -14,6 +14,8 @@ extends Node
 
 signal level_started(level: LevelData)
 signal progress_changed(objective: ObjectiveData, count: int)
+## Dari rancangan teman tim: dikirim sekali saat satu tujuan tercapai.
+signal objective_completed(objective: ObjectiveData)
 signal level_completed(level: LevelData)
 
 const LEVEL_PATHS: Array[String] = [
@@ -50,8 +52,8 @@ func start_level(level: LevelData) -> void:
 	if not _progress.has(level.id):
 		_progress[level.id] = {}
 	var theme_manager := get_node_or_null("/root/ThemeManager")
-	if theme_manager:
-		theme_manager.apply_id(level.theme_id)
+	if theme_manager and level.theme != null:
+		theme_manager.apply(level.theme)
 	level_started.emit(level)
 
 ## Kembali ke Mode Bebas (report() diabaikan).
@@ -86,6 +88,8 @@ func report(event: String, amount: int = 1) -> void:
 			continue
 		counts[objective.id] = mini(before + amount, objective.target)
 		progress_changed.emit(objective, counts[objective.id])
+		if counts[objective.id] >= objective.target:
+			objective_completed.emit(objective)
 		changed = true
 	if not changed:
 		return
@@ -97,6 +101,12 @@ func report(event: String, amount: int = 1) -> void:
 		save_progress()
 	# Catatan: kalau semua tujuan sudah penuh, changed selalu false,
 	# jadi level_completed hanya terkirim sekali per permainan.
+
+## Jumlah kemajuan satu tujuan di level aktif, dicari dari id-nya.
+func progress_of(objective_id: String) -> int:
+	if current == null or not _progress.has(current.id):
+		return 0
+	return int((_progress[current.id] as Dictionary).get(objective_id, 0))
 
 func count_of(objective: ObjectiveData) -> int:
 	if current == null or not _progress.has(current.id):

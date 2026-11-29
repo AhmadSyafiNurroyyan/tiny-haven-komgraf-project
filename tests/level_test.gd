@@ -83,6 +83,24 @@ func _run() -> void:
 	world2._on_left_click(Vector3(5, 0, 5))
 	var fires: int = lm.count_of(lm.current.objectives[1])
 	_check(fires == 1, "report campfire_lit menambah tujuan api unggun")
+	_check(lm.progress_of("fires") == 1, "progress_of() (API teman tim) sama dengan count_of()")
+	_check(world2.placer.tree_files.has("tree_oak_fall.glb"), "tema Musim Gugur memakai pohon gugur")
+
+	# NightLight (dari teman tim): memudar pelan mengikuti siang-malam.
+	var lamp = null
+	for n in world2.placer.find_children("*", "OmniLight3D", true, false):
+		if n.has_method("level"):
+			lamp = n
+	world2.day_night.set_time(0.0)
+	lamp._process(3.0)
+	var night_level: float = lamp.level()
+	world2.day_night.set_time(12.0)
+	lamp._process(1.0)
+	var fading: float = lamp.level()
+	lamp._process(3.0)
+	_check(night_level > 0.99, "NightLight menyala penuh saat malam")
+	_check(fading > 0.0 and fading < night_level, "NightLight memudar pelan, tidak langsung padam")
+	_check(lamp.level() < 0.01, "NightLight padam saat siang")
 	world2.queue_free()
 	await process_frame
 

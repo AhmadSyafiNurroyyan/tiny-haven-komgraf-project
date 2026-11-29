@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/level/level_data.gd" id="1_level"]
 [ext_resource type="Script" path="res://scripts/level/objective_data.gd" id="2_objective"]
+[ext_resource type="Resource" path="res://resources/themes/autumn.tres" id="3_theme"]
 
 [sub_resource type="Resource" id="obj_0"]
 script = ExtResource("2_objective")
@@ -42,8 +43,8 @@ target = 1
 script = ExtResource("1_level")
 id = "level_02"
 title = "Kemah Musim Gugur"
-description = "Area lebih luas dan daun mulai menguning. Saatnya berkemah."
-theme_id = "autumn"
+intro = "Area lebih luas dan daun mulai menguning. Saatnya berkemah."
+theme = ExtResource("3_theme")
 build_radius = 19.0
 tools = Array[String](["wall", "tree", "rock", "plant", "fence", "tent", "campfire", "erase"])
 unlock_text = "Lentera dan area bangun terluas"
