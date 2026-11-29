@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level_data.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/level/objective_data.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_objective")
+id = "tent"
+title = "Dirikan 1 tenda"
+event = "tent_placed"
+target = 1
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2_objective")
+id = "fires"
+title = "Nyalakan 2 api unggun"
+event = "campfire_lit"
+target = 2
+
+[sub_resource type="Resource" id="obj_2"]
+script = ExtResource("2_objective")
+id = "fences"
+title = "Pasang 6 pagar"
+event = "fence_placed"
+target = 6
+
+[sub_resource type="Resource" id="obj_3"]
+script = ExtResource("2_objective")
+id = "plants"
+title = "Tanam 5 tanaman"
+event = "plant_placed"
+target = 5
+
+[sub_resource type="Resource" id="obj_4"]
+script = ExtResource("2_objective")
+id = "night"
+title = "Lewati satu malam"
+event = "night_survived"
+target = 1
+
+[resource]
+script = ExtResource("1_level")
+id = "level_02"
+title = "Kemah Musim Gugur"
+description = "Area lebih luas dan daun mulai menguning. Saatnya berkemah."
+theme_id = "autumn"
+build_radius = 19.0
+tools = Array[String](["wall", "tree", "rock", "plant", "fence", "tent", "campfire", "erase"])
+unlock_text = "Lentera dan area bangun terluas"
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3"), SubResource("obj_4")])

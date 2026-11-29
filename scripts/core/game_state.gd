@@ -4,12 +4,22 @@ extends Node
 ## Tugasnya:
 ##   1. menyimpan dan memuat pengaturan grafis (user://settings.cfg),
 ##   2. menyimpan dan memuat dunia buatan pemain (user://tiny_haven_world.json),
-##   3. membawa pesan dari menu utama ke dunia: dunia baru atau lanjutkan.
+##   3. membawa pesan dari menu utama ke dunia: mode apa (Mode Bebas atau
+##      level tertentu) dan dunia baru atau lanjutkan.
+##
+## Iterasi 6: setiap mode punya file simpanan sendiri, misalnya
+## user://world_level_01.json. Mode Bebas tetap memakai nama lama.
 
 const SETTINGS_PATH := "user://settings.cfg"
 const SAVE_PATH := "user://tiny_haven_world.json"
 ## Bisa diganti oleh skrip tes supaya simpanan pemain tidak tertimpa.
 var save_path := SAVE_PATH
+## "free" = Mode Bebas, selain itu id level (misalnya "level_01").
+var mode := "free"
+## Mode terakhir yang dimainkan, untuk tombol Lanjutkan.
+var last_mode := ""
+## Tema pilihan pemain untuk Mode Bebas.
+var free_theme := "forest"
 const SAVE_VERSION := 1
 
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
@@ -53,7 +63,8 @@ func _ready() -> void:
 ##   godot --path . -- --shot=user://menu.png
 ##   godot --path . -- --world --shot=user://dunia.png --frames=90
 ## Tambahkan --continue untuk membuka dunia tersimpan, --time=12 untuk
-## mengatur jam, dan --weather=0/1/2 (cerah/berangin/hujan).
+## mengatur jam, --weather=0/1/2 (cerah/berangin/hujan), dan --level=level_02
+## untuk membuka level tertentu.
 func _handle_capture_args() -> void:
 	var shot := ""
 	var frames := 60
@@ -69,11 +80,20 @@ func _handle_capture_args() -> void:
 		elif arg.begins_with("--weather="):
 			debug_weather = arg.trim_prefix("--weather=").to_int()
 			open_world = true
+		elif arg.begins_with("--level="):
+			mode = arg.trim_prefix("--level=")
+			save_path = save_path_for(mode)
+			open_world = true
 		elif arg == "--world":
 			open_world = true
 		elif arg == "--continue":
 			continue_requested = true
 			open_world = true
+	if shot != "":
+		# Mode tangkapan layar tidak boleh mengubah kemajuan level pemain.
+		var level_manager := get_node_or_null("/root/LevelManager")
+		if level_manager:
+			level_manager.progress_path = "user://capture_progress.json"
 	if open_world:
 		get_tree().change_scene_to_file.call_deferred(WORLD_SCENE)
 	if shot == "":
@@ -96,6 +116,8 @@ func load_settings() -> void:
 	vsync = config.get_value("display", "vsync", vsync)
 	shadow_quality = clampi(config.get_value("graphics", "shadow_quality", shadow_quality), 0, SHADOW_LABELS.size() - 1)
 	msaa = clampi(config.get_value("graphics", "msaa", msaa), 0, MSAA_LABELS.size() - 1)
+	last_mode = config.get_value("game", "last_mode", last_mode)
+	free_theme = config.get_value("game", "free_theme", free_theme)
 
 func save_settings() -> void:
 	var config := ConfigFile.new()
@@ -103,6 +125,8 @@ func save_settings() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("graphics", "shadow_quality", shadow_quality)
 	config.set_value("graphics", "msaa", msaa)
+	config.set_value("game", "last_mode", last_mode)
+	config.set_value("game", "free_theme", free_theme)
 	config.save(SETTINGS_PATH)
 
 func apply_settings() -> void:
@@ -130,6 +154,17 @@ func set_and_apply(key: String, value: Variant) -> void:
 func has_save() -> bool:
 	return FileAccess.file_exists(save_path)
 
+static func save_path_for(mode_id: String) -> String:
+	return SAVE_PATH if mode_id == "free" else "user://world_%s.json" % mode_id
+
+## Apakah mode tertentu punya simpanan (dipakai menu untuk tombol Lanjutkan).
+func has_save_for(mode_id: String) -> bool:
+	return mode_id != "" and FileAccess.file_exists(save_path_for(mode_id))
+
+func delete_save() -> void:
+	if has_save():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+
 func save_world(data: Dictionary) -> bool:
 	data["version"] = SAVE_VERSION
 	data["saved_at"] = Time.get_datetime_string_from_system()
@@ -153,15 +188,29 @@ func load_world() -> Dictionary:
 
 # --- Pindah scene -----------------------------------------------------------
 
-func start_new_world() -> void:
-	continue_requested = false
+## Buka sebuah mode. Kalau mode itu sudah punya simpanan, dunianya dilanjutkan.
+func play_mode(mode_id: String) -> void:
+	mode = mode_id
+	save_path = save_path_for(mode_id)
+	continue_requested = has_save()
+	last_mode = mode_id
+	save_settings()
 	get_tree().paused = false
 	get_tree().change_scene_to_file(WORLD_SCENE)
 
+func start_new_world() -> void:
+	play_mode("free")
+
 func continue_world() -> void:
-	continue_requested = true
-	get_tree().paused = false
-	get_tree().change_scene_to_file(WORLD_SCENE)
+	play_mode(last_mode if last_mode != "" else "free")
+
+## Hapus simpanan mode yang sedang dimainkan lalu muat ulang dunianya.
+func restart_current() -> void:
+	delete_save()
+	var level_manager := get_node_or_null("/root/LevelManager")
+	if level_manager and mode != "free":
+		level_manager.reset_level(mode)
+	play_mode(mode)
 
 func back_to_menu() -> void:
 	continue_requested = false

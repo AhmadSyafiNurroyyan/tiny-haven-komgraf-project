@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level_data.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/level/objective_data.gd" id="2_objective"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_objective")
+id = "lanterns"
+title = "Pasang 5 lentera"
+event = "lantern_lit"
+target = 5
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2_objective")
+id = "fortress"
+title = "Kelilingi tenda dengan tembok"
+event = "fortress_built"
+target = 1
+
+[sub_resource type="Resource" id="obj_2"]
+script = ExtResource("2_objective")
+id = "snow"
+title = "Saksikan salju turun"
+event = "rain_seen"
+target = 1
+
+[sub_resource type="Resource" id="obj_3"]
+script = ExtResource("2_objective")
+id = "sheep"
+title = "Kumpulkan 3 domba di api unggun"
+event = "sheep_gathered"
+target = 1
+
+[resource]
+script = ExtResource("1_level")
+id = "level_03"
+title = "Malam Bersalju"
+description = "Padang tertutup salju. Terangi malam dan lindungi kemahmu."
+theme_id = "winter"
+build_radius = 24.0
+tools = Array[String](["wall", "tree", "rock", "plant", "fence", "tent", "campfire", "lantern", "erase"])
+unlock_text = "Semua alat terbuka di Mode Bebas"
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3")])

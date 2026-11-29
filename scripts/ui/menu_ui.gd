@@ -11,8 +11,8 @@ extends CanvasLayer
 ##                dan ukurannya dipilih kelipatan 8 agar tidak pecah
 ##
 ## Iterasi 4: semua tombol sudah berfungsi.
-##   Mulai       - dunia baru di scenes/world/main.tscn
-##   Lanjutkan   - memuat dunia tersimpan (redup kalau belum ada simpanan)
+##   Mulai       - pilih mode: Petualangan (level 1-3) atau Mode Bebas (iterasi 6)
+##   Lanjutkan   - membuka mode terakhir yang dimainkan (redup kalau belum ada)
 ##   Pengaturan  - jendela pengaturan grafis (scripts/ui/settings_panel.gd)
 ##   Kredit      - daftar tim dan aset
 ##   Keluar      - menutup game
@@ -21,7 +21,7 @@ extends CanvasLayer
 
 const TITLE := "TINY HAVEN"
 const SUBTITLE := "A COZY MINIATURE WORLD BUILDER"
-const VERSION_TEXT := "Iterasi 5 - Prototipe"
+const VERSION_TEXT := "Iterasi 6 - Prototipe"
 
 const CREDITS_TEAM: Array[String] = [
 	"Rusdiansyah Alief Prasetya",
@@ -83,9 +83,9 @@ func _add_menu() -> void:
 	_column.add_child(_title_banner())
 	_column.add_child(_spacer(46))
 
-	_column.add_child(_menu_button("Mulai", GameState.start_new_world))
+	_column.add_child(_menu_button("Mulai", _open_mode_select))
 	var continue_button := _menu_button("Lanjutkan", GameState.continue_world)
-	(continue_button.get_child(0) as Button).disabled = not GameState.has_save()
+	(continue_button.get_child(0) as Button).disabled = not GameState.has_save_for(GameState.last_mode)
 	_column.add_child(continue_button)
 	_column.add_child(_menu_button("Pengaturan", _open_settings))
 	_column.add_child(_menu_button("Kredit", _open_credits))
@@ -180,6 +180,69 @@ func _open_settings() -> void:
 	var panel := SettingsPanel.new()
 	panel.closed.connect(_on_dialog_closed)
 	_show_dialog(panel)
+
+## Pilih mode (iterasi 6): tiga level berurutan dan Mode Bebas.
+## Level yang belum terbuka tampil redup.
+func _open_mode_select() -> void:
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(UiTheme.dim_overlay())
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := UiTheme.dialog_panel("Pilih Mode", 620.0)
+	center.add_child(panel)
+	var body := UiTheme.panel_body(panel)
+	body.add_theme_constant_override("separation", 10)
+
+	for i in LevelManager.levels.size():
+		var data: LevelData = LevelManager.levels[i]
+		var unlocked := LevelManager.is_unlocked(i)
+		var text := "Level %d: %s" % [i + 1, data.title]
+		if LevelManager.is_completed(data.id):
+			text += "  (selesai)"
+		elif not unlocked:
+			text = "Level %d: terkunci" % (i + 1)
+		var button := UiTheme.plate_button(text, Vector2(520.0, 50.0), 16)
+		button.disabled = not unlocked
+		button.tooltip_text = data.description
+		button.pressed.connect(GameState.play_mode.bind(data.id))
+		body.add_child(_centered(button))
+
+	var free_row := HBoxContainer.new()
+	free_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	free_row.add_theme_constant_override("separation", 10)
+	var free_button := UiTheme.plate_button("Mode Bebas", Vector2(290.0, 50.0), 16)
+	free_button.pressed.connect(GameState.play_mode.bind("free"))
+	free_row.add_child(free_button)
+	var theme_button := UiTheme.plate_button("", Vector2(220.0, 50.0), 16)
+	theme_button.text = "Tema: " + ThemeManager.get_theme(GameState.free_theme).display_name
+	theme_button.pressed.connect(func() -> void:
+		var ids := ThemeManager.THEME_IDS
+		var next := ids[(ids.find(GameState.free_theme) + 1) % ids.size()]
+		GameState.free_theme = next
+		GameState.save_settings()
+		theme_button.text = "Tema: " + ThemeManager.get_theme(next).display_name)
+	free_row.add_child(theme_button)
+	body.add_child(free_row)
+
+	var hint := UiTheme.label("Selesaikan level untuk membuka alat baru.
+Mode Bebas memakai semua alat yang sudah terbuka.", 16, UiTheme.LAVENDER)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(hint)
+
+	var close := UiTheme.plate_button("Kembali", Vector2(260.0, 50.0))
+	close.pressed.connect(func() -> void:
+		root.queue_free()
+		_on_dialog_closed())
+	body.add_child(_centered(close))
+	_show_dialog(root)
+
+func _centered(control: Control) -> CenterContainer:
+	var wrap := CenterContainer.new()
+	wrap.add_child(control)
+	return wrap
 
 func _open_credits() -> void:
 	var root := Control.new()

@@ -19,3 +19,5 @@ config/icon="res://assets/icon/icon-game.png"
 [autoload]
 
 GameState="*res://scripts/core/game_state.gd"
+ThemeManager="*res://scripts/theme/theme_manager.gd"
+LevelManager="*res://scripts/level/level_manager.gd"

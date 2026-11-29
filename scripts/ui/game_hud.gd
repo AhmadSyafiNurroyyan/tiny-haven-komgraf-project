@@ -15,6 +15,8 @@ extends CanvasLayer
 signal tool_selected(index: int)
 signal save_requested
 signal menu_requested
+signal restart_requested
+signal next_level_requested
 
 const TOOLBAR_BUTTON_SIZE := Vector2(108.0, 48.0)
 const TOOLBAR_MARGIN := 6.0
@@ -29,7 +31,7 @@ Scroll      zoom
 WASD/Panah  geser kamera
 T           kecepatan waktu
 C           ganti cuaca
-J           daftar tantangan
+J           daftar tujuan
 F5          simpan
 H           sembunyikan bantuan
 Esc         jeda"""
@@ -186,8 +188,15 @@ func set_selected_tool(index: int, description: String) -> void:
 func set_world_info(text: String) -> void:
 	_world_label.text = text
 
-## items: daftar [judul, selesai].
-func set_challenges(items: Array) -> void:
+## Iterasi 6: alat yang belum terbuka di level ini tampil redup dan tidak bisa diklik.
+func set_tool_locked(index: int, locked: bool) -> void:
+	var button := _tool_buttons[index]
+	button.disabled = locked
+	button.tooltip_text = "Terbuka di level berikutnya" if locked else ""
+
+## items: daftar [judul, selesai]. heading: judul panel, misalnya
+## "Tantangan santai" (Mode Bebas) atau "Level 1: Padang Awal".
+func set_challenges(items: Array, heading: String = "Tantangan santai") -> void:
 	for child in _challenge_list.get_children():
 		if child != _challenge_title:
 			child.queue_free()
@@ -199,7 +208,7 @@ func set_challenges(items: Array) -> void:
 		var line := UiTheme.label(("[x] " if finished else "[ ] ") + str(item[0]), 16,
 			UiTheme.TEAL if finished else UiTheme.CREAM)
 		_challenge_list.add_child(line)
-	_challenge_title.text = "Tantangan santai  %d/%d" % [done, items.size()]
+	_challenge_title.text = "%s  %d/%d" % [heading, done, items.size()]
 
 func set_stats(prop_count: int, wall_count: int) -> void:
 	_stats_label.text = "Objek: %d   Tembok: %d" % [prop_count, wall_count]
@@ -236,11 +245,43 @@ func _pause() -> void:
 	body.add_child(_pause_button("Lanjut", _resume))
 	body.add_child(_pause_button("Simpan", func() -> void: save_requested.emit()))
 	body.add_child(_pause_button("Pengaturan", _open_settings))
+	body.add_child(_pause_button("Ulangi dari awal", func() -> void: restart_requested.emit()))
 	body.add_child(_pause_button("Ke Menu Utama", func() -> void: menu_requested.emit()))
 
 	var note := UiTheme.label("Dunia otomatis disimpan\nsaat kembali ke menu.", 16, UiTheme.LAVENDER)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(note)
+
+## Jendela "Level selesai" (iterasi 6). Game dijeda sampai pemain memilih.
+func show_level_complete(level_title: String, unlock_text: String, has_next: bool) -> void:
+	if is_paused():
+		_resume()
+	get_tree().paused = true
+	_pause_root = Control.new()
+	_pause_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_root.add_child(UiTheme.dim_overlay())
+	add_child(_pause_root)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_pause_root.add_child(center)
+	_pause_column = center
+
+	var panel := UiTheme.dialog_panel("Level Selesai!", 560.0)
+	center.add_child(panel)
+	var body := UiTheme.panel_body(panel)
+	var name_label := UiTheme.label(level_title, 24, UiTheme.TEAL)
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body.add_child(name_label)
+	if unlock_text != "":
+		var unlock := UiTheme.label("Terbuka: " + unlock_text, 16, UiTheme.CREAM)
+		unlock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		unlock.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.add_child(unlock)
+	if has_next:
+		body.add_child(_pause_button("Level berikutnya", func() -> void: next_level_requested.emit()))
+	body.add_child(_pause_button("Lanjut membangun", _resume))
+	body.add_child(_pause_button("Ke Menu Utama", func() -> void: menu_requested.emit()))
 
 func _resume() -> void:
 	if _pause_root:

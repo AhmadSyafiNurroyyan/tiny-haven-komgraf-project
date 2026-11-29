@@ -4,7 +4,7 @@
 
 Tidak ada musuh, tidak ada misi, tidak ada batas waktu. Kamu cukup menata pohon, tembok batu, tenda, api unggun, dan lentera sesukamu, lalu menikmati cahaya hangat yang menerangi padang malam.
 
-> **Versi terbaru: v0.5 (Iterasi 5)** menambahkan siklus siang-malam, cuaca hujan dan angin, tantangan santai, dan domba yang berkumpul di api unggun. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
+> **Versi terbaru: v0.6 (Iterasi 6)** menambahkan mode **Petualangan** berisi 3 level dengan tema berbeda (Hutan, Musim Gugur, Salju). Setiap level yang selesai membuka alat baru dan area bangun yang lebih luas. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
 
 <p align="center">
   <img src="docs/screenshots/menu-utama.png" alt="Menu utama Tiny Haven" width="720">
@@ -25,6 +25,7 @@ Tidak ada musuh, tidak ada misi, tidak ada batas waktu. Kamu cukup menata pohon,
 - [Cara memainkan](#cara-memainkan)
 - [Kontrol](#kontrol)
 - [Alat bangun](#alat-bangun)
+- [Mode Petualangan dan Mode Bebas](#mode-petualangan-dan-mode-bebas)
 - [Siang, malam, dan cuaca](#siang-malam-dan-cuaca)
 - [Tantangan santai](#tantangan-santai)
 - [Menu dan pengaturan](#menu-dan-pengaturan)
@@ -92,6 +93,26 @@ Mau membagikan versi browser lewat itch.io? Lihat [docs/DEPLOY.md](docs/DEPLOY.m
 
 Sebelum ditaruh, objek tampil transparan di bawah kursor supaya kamu bisa melihat hasilnya dulu. Kamu hanya bisa membangun di dalam lingkaran tipis berwarna lavender. Di luarnya ada hutan pembatas.
 
+## Mode Petualangan dan Mode Bebas
+
+Tekan **Mulai** di menu utama, lalu pilih mode.
+
+### Petualangan (3 level)
+
+Setiap level punya tema, alat yang boleh dipakai, dan beberapa tujuan. Daftar tujuan tampil di kiri layar (tombol **J**). Kalau semua tujuan selesai, level berikutnya terbuka.
+
+| Level | Tema | Alat | Area | Tujuan |
+|---|---|---|---|---|
+| 1. Padang Awal | Hutan | Tembok, Pohon, Batu | 14 m | 6 pohon, 4 batu, 2 tembok, 1 tembok berpintu |
+| 2. Kemah Musim Gugur | Musim Gugur | + Tanaman, Pagar, Tenda, Api | 19 m | 1 tenda, 2 api unggun, 6 pagar, 5 tanaman, lewati satu malam |
+| 3. Malam Bersalju | Salju (hujan jadi salju) | + Lentera | 24 m | 5 lentera, tenda dikelilingi tembok, lihat salju turun, 3 domba di api unggun |
+
+Alat yang belum terbuka tampil redup di toolbar. Setiap level punya simpanan sendiri, dan tombol **Ulangi dari awal** di menu jeda mengosongkan level itu tanpa mengunci ulang level berikutnya.
+
+### Mode Bebas
+
+Membangun sesuka hati dengan **semua alat yang sudah kamu buka** di Petualangan, ditambah 8 tantangan santai. Temanya bisa dipilih di layar Pilih Mode (Hutan, Musim Gugur, atau Salju).
+
 ## Siang, malam, dan cuaca
 
 - **Waktu berjalan sendiri.** Satu hari penuh sekitar 5 menit. Dunia baru dimulai menjelang malam (19:30). Jam tampil di kiri atas.
@@ -130,7 +151,8 @@ Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.5.2** (terbaru, branch `main`) | Siap dimainkan: ada file .exe dan versi web di Releases | Unduh dari Releases, atau clone biasa |
+| **v0.6** (terbaru, branch `main`) | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | Unduh dari Releases, atau clone biasa |
+| **v0.5.2** | Siap dimainkan: ada file .exe dan versi web di Releases | `git checkout v0.5.2` |
 | **v0.5.1** | Perbaikan: alat Hapus bisa menghapus tembok | `git checkout v0.5.1` |
 | **v0.5** | Siang-malam, cuaca, tantangan, domba bereaksi | `git checkout v0.5` |
 | **v0.4** | Menu berfungsi, dunia malam, 9 alat bangun, simpan/muat | `git checkout v0.4` setelah clone, atau unduh dari halaman [Releases](https://github.com/RusdiansyahAlief19/tiny-haven/releases) |
@@ -153,9 +175,14 @@ tiny-haven/
 │   ├── ui/main_menu.tscn     Scene pertama: menu utama
 │   └── world/main.tscn       Dunia permainan
 ├── scripts/
-│   ├── core/             Status global (autoload GameState: pengaturan & simpanan)
+│   ├── core/             Status global (autoload GameState: pengaturan, mode, simpanan)
+│   ├── theme/            ThemeData (palet warna) dan autoload ThemeManager
+│   ├── level/            ObjectiveData, LevelData, dan autoload LevelManager
 │   ├── ui/               Menu, HUD, panel pengaturan, gaya antarmuka bersama
 │   └── world/            Dunia, kamera, tembok, objek, siang-malam, cuaca, tantangan, hewan
+├── resources/
+│   ├── themes/           forest.tres, autumn.tres, winter.tres
+│   └── levels/           level_01.tres sampai level_03.tres
 ├── shaders/              Shader langit (siang/malam, bintang, bulan) dan goyangan angin
 ├── tests/                Tes otomatis yang dijalankan tanpa layar
 ├── docs/                 Tangkapan layar, panduan deploy, aturan kerja tim
@@ -174,6 +201,10 @@ tiny-haven/
 - **Geometri prosedural**: tembok disusun dari ribuan batu kotak memakai MultiMesh, dan lentera dibuat dari primitif.
 - **Transformasi**: rotasi, skala acak, dan proyeksi kursor ke bidang tanah (ray casting).
 
+### Menambah tema atau level
+
+Lihat [docs/LEVEL_DAN_TEMA.md](docs/LEVEL_DAN_TEMA.md). Ringkasnya, tema dan level adalah file `.tres` yang bisa dibuat dari Inspector Godot tanpa menulis kode.
+
 ### Menjalankan tes
 
 ```bash
@@ -181,6 +212,7 @@ godot --headless --path . --import
 godot --headless --path . -s res://tests/save_load_test.gd
 godot --headless --path . -s res://tests/ui_flow_test.gd
 godot --headless --path . -s res://tests/iteration5_test.gd
+godot --headless --path . -s res://tests/level_test.gd
 ```
 
 Tes yang sama berjalan otomatis di GitHub Actions setiap ada push (lihat tab **Actions**).
@@ -192,7 +224,7 @@ godot --path . -- --shot=user://menu.png
 godot --path . -- --world --shot=user://dunia.png --frames=120
 ```
 
-Tambahkan `--continue` untuk memotret dunia yang tersimpan, `--time=13` untuk mengatur jam, dan `--weather=2` untuk cuaca (0 cerah, 1 berangin, 2 hujan). File `user://` ada di `%APPDATA%\Godot\app_userdata\Tiny Haven\` (Windows).
+Tambahkan `--continue` untuk memotret dunia yang tersimpan, `--time=13` untuk mengatur jam, `--weather=2` untuk cuaca (0 cerah, 1 berangin, 2 hujan), dan `--level=level_02` untuk membuka level tertentu. File `user://` ada di `%APPDATA%\Godot\app_userdata\Tiny Haven\` (Windows).
 
 ---
 

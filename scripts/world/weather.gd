@@ -10,6 +10,8 @@ extends Node3D
 ##   cahaya dan menggelapkan langit.
 ## Semua nilai berubah perlahan (lerp) supaya pergantian cuaca halus.
 ## Cuaca berganti sendiri tiap 1-2 menit, atau manual dengan tombol C.
+## Iterasi 6: tema bersalju (ThemeData.snow) mengganti hujan dengan salju:
+## butiran bulat putih yang turun pelan dan melayang tertiup angin.
 
 signal weather_changed(label: String)
 
@@ -37,6 +39,9 @@ var day_night: DayNightCycle
 
 var _rain: CPUParticles3D
 var _rain_material: StandardMaterial3D
+var _rain_mesh: BoxMesh
+var _snow_mesh: SphereMesh
+var snow := false
 var _timer: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -49,13 +54,25 @@ func _ready() -> void:
 func set_kind(value: Kind) -> void:
 	kind = value
 	_timer = _rng.randf_range(min_duration, max_duration)
-	weather_changed.emit(LABELS[kind])
+	weather_changed.emit(label())
 
 func cycle_kind() -> void:
 	set_kind(((kind + 1) % LABELS.size()) as Kind)
 
 func label() -> String:
+	if snow and kind == Kind.RAIN:
+		return "Salju"
 	return LABELS[kind]
+
+## Ganti hujan menjadi salju (atau sebaliknya) sesuai tema.
+func set_snow(on: bool) -> void:
+	snow = on
+	_rain.mesh = _snow_mesh if on else _rain_mesh
+	_rain.lifetime = 4.0 if on else 0.9
+	_rain.initial_velocity_min = 0.6 if on else 6.0
+	_rain.initial_velocity_max = 1.2 if on else 8.0
+	_rain.particle_flag_align_y = not on
+	_rain.amount = 900 if on else 1600
 
 func is_raining() -> bool:
 	return rain > 0.5
@@ -91,8 +108,12 @@ func _apply() -> void:
 		day_night.overcast = overcast
 	_rain.emitting = rain > 0.05
 	# Tetes makin tipis saat hujan mereda.
-	_rain_material.albedo_color.a = 0.45 * clampf(rain, 0.0, 1.0)
-	_rain.gravity = Vector3(wind * 4.0, -22.0, wind * 1.5)
+	_rain_material.albedo_color.a = (0.9 if snow else 0.45) * clampf(rain, 0.0, 1.0)
+	_rain_material.albedo_color = Color(1, 1, 1, _rain_material.albedo_color.a) if snow else Color(0.78, 0.85, 1.0, _rain_material.albedo_color.a)
+	if snow:
+		_rain.gravity = Vector3(wind * 1.2, -1.5, wind * 0.6)
+	else:
+		_rain.gravity = Vector3(wind * 4.0, -22.0, wind * 1.5)
 
 func _build_rain() -> CPUParticles3D:
 	var drops := CPUParticles3D.new()
@@ -117,5 +138,15 @@ func _build_rain() -> CPUParticles3D:
 	mat.albedo_color = Color(0.78, 0.85, 1.0, 0.45)
 	mesh.material = mat
 	_rain_material = mat
+	_rain_mesh = mesh
 	drops.mesh = mesh
+
+	# Butiran salju memakai bahan yang sama; warnanya putih karena
+	# albedo diganti saat set_snow (lihat _apply untuk transparansinya).
+	_snow_mesh = SphereMesh.new()
+	_snow_mesh.radius = 0.05
+	_snow_mesh.height = 0.1
+	_snow_mesh.radial_segments = 6
+	_snow_mesh.rings = 3
+	_snow_mesh.material = mat
 	return drops

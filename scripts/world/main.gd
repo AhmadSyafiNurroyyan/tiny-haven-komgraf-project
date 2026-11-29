@@ -5,6 +5,13 @@ extends Node3D
 ## hujan dan angin (weather.gd + shader goyangan pohon), tantangan santai
 ## (challenges.gd), dan domba yang berkumpul di api unggun saat malam.
 ##
+## Iterasi 6 menambahkan dua mode:
+##   - Petualangan: level dari resources/levels/. Setiap level memakai tema
+##     sendiri, membatasi alat yang bisa dipakai, dan punya tujuan. Setiap
+##     aksi pemain dilaporkan ke LevelManager.report(event).
+##   - Mode Bebas: semua alat yang sudah terbuka, tantangan santai iterasi 5,
+##     dan tema pilihan pemain.
+##
 ## Pemain masuk ke sini dari tombol Mulai atau Lanjutkan di menu utama.
 ## Suasananya disamakan dengan menu: malam ungu, bulan sabit, kunang-kunang,
 ## dan cahaya hangat dari api unggun serta lentera yang ditaruh pemain.
@@ -40,8 +47,20 @@ const PURPLE := Color("892bd8")
 const LAVENDER := Color("c9a8ff")
 const GRASS := Color(0.09, 0.5, 0.39)
 
-## Pemain hanya boleh membangun di dalam lingkaran ini; di luarnya hutan pembatas.
-const BUILD_RADIUS := 24.0
+## Area bangun Mode Bebas. Di mode level, jari-jarinya diambil dari LevelData.
+const FREE_BUILD_RADIUS := 24.0
+## Event yang dilaporkan ke LevelManager saat objek dengan alat ini ditaruh.
+const PLACE_EVENTS := {
+	"tree": "tree_planted",
+	"rock": "rock_placed",
+	"plant": "plant_placed",
+	"fence": "fence_placed",
+	"tent": "tent_placed",
+	"campfire": "campfire_lit",
+	"lantern": "lantern_lit",
+}
+## Sisi tembok lebih panjang dari ini otomatis punya pintu (wall_builder.gd).
+const DOOR_MIN_LENGTH := 4.0
 const BORDER_INNER := 27.0
 const BORDER_OUTER := 40.0
 const GRID_STEP := 0.5
@@ -56,6 +75,10 @@ var day_night: DayNightCycle
 var weather: Weather
 var challenges := Challenges.new()
 var sheep: Array[Sheep] = []
+## Level yang sedang dimainkan. null = Mode Bebas.
+var level: LevelData
+var build_radius := FREE_BUILD_RADIUS
+var allowed_tools: Array[String] = []
 
 var _tool_index := 0
 var _cursor: Variant = null
@@ -66,8 +89,11 @@ var _sky_material: ShaderMaterial
 var _ground_material: StandardMaterial3D
 var _tick: float = 0.0
 var _fireflies: CPUParticles3D
+var _was_raining := false
+var _sheep_reported := false
 
 func _ready() -> void:
+	_setup_mode()
 	_setup_environment()
 	_setup_ground()
 	_build_border_forest()
@@ -89,7 +115,7 @@ func _ready() -> void:
 		sheep.append(s)
 	var fireflies := FirefliesScript.new()
 	add_child(fireflies)
-	fireflies.emission_box_extents = Vector3(BUILD_RADIUS, 1.5, BUILD_RADIUS)
+	fireflies.emission_box_extents = Vector3(build_radius, 1.5, build_radius)
 	fireflies.amount = 120
 	_fireflies = fireflies
 
@@ -102,9 +128,16 @@ func _ready() -> void:
 	hud.tool_selected.connect(select_tool)
 	hud.save_requested.connect(save_world)
 	hud.menu_requested.connect(_on_menu_requested)
+	hud.restart_requested.connect(GameState.restart_current)
+	hud.next_level_requested.connect(_on_next_level)
+	for i in TOOLS.size():
+		hud.set_tool_locked(i, not allowed_tools.has(TOOLS[i]["id"]))
+	LevelManager.progress_changed.connect(_on_progress_changed)
+	LevelManager.level_completed.connect(_on_level_completed)
 
 	day_night = DayNightCycle.new()
 	day_night.time_of_day = START_HOUR
+	day_night.theme = ThemeManager.current
 	add_child(day_night)
 	day_night.lights_changed.connect(_on_lights_changed)
 	day_night.new_day.connect(_on_new_day)
@@ -114,6 +147,7 @@ func _ready() -> void:
 	weather.follow = cam_rig
 	weather.day_night = day_night
 	add_child(weather)
+	weather.set_snow(ThemeManager.current.snow)
 	weather.weather_changed.connect(func(label: String) -> void: hud.show_toast("Cuaca: " + label))
 
 	challenges.completed.connect(func(title: String) -> void: hud.show_toast("Tantangan selesai: " + title))
@@ -122,7 +156,7 @@ func _ready() -> void:
 		hud.show_toast("Dunia dimuat")
 	else:
 		_build_starter_camp()
-		hud.show_toast("Selamat datang di Tiny Haven")
+		hud.show_toast(level.title if level else "Selamat datang di Tiny Haven")
 	if GameState.debug_time >= 0.0:
 		day_night.set_time(GameState.debug_time)
 	if GameState.debug_weather >= 0:
@@ -140,13 +174,72 @@ func _process(delta: float) -> void:
 	_tick = 0.5
 	_update_world_info()
 	_update_sheep()
-	if weather.is_raining():
+	var raining := weather.is_raining()
+	if raining:
 		_complete("rain")
+		if not _was_raining:
+			LevelManager.report("rain_seen")
+	_was_raining = raining
 
 func _update_world_info() -> void:
 	var phase := "Malam" if day_night.is_night() else "Siang"
 	hud.set_world_info("%s %s   %s   Waktu %s" % [
 		phase, day_night.clock_text(), weather.label(), day_night.speed_label()])
+
+# --- Mode dan level ----------------------------------------------------------
+
+## Tentukan level, tema, alat, dan luas area dari mode yang dipilih di menu.
+func _setup_mode() -> void:
+	level = LevelManager.get_level(GameState.mode)
+	if level:
+		LevelManager.start_level(level)
+		build_radius = level.build_radius
+		allowed_tools = level.tools.duplicate()
+	else:
+		LevelManager.stop()
+		ThemeManager.apply_id(GameState.free_theme)
+		build_radius = FREE_BUILD_RADIUS
+		allowed_tools = LevelManager.free_mode_tools().duplicate()
+	if not allowed_tools.has("wall"):
+		allowed_tools.append("wall")
+	if not allowed_tools.has("erase"):
+		allowed_tools.append("erase")
+
+func _on_progress_changed(objective: ObjectiveData, count: int) -> void:
+	_refresh_challenges()
+	if count >= objective.target:
+		hud.show_toast("Tujuan selesai: " + objective.title)
+
+func _on_level_completed(done_level: LevelData) -> void:
+	save_world()
+	hud.show_level_complete(done_level.title, done_level.unlock_text, LevelManager.next_level() != null)
+
+func _on_next_level() -> void:
+	save_world()
+	var next := LevelManager.next_level()
+	if next:
+		GameState.play_mode(next.id)
+
+## Selesaikan tembok yang sedang dibuat lalu laporkan ke LevelManager:
+## tembok baru, tembok berpintu, dan tembok yang mengurung tenda.
+func _commit_wall() -> void:
+	var pts: Array[Vector3] = walls.points.duplicate()
+	walls.commit()
+	if pts.size() < 2:
+		return
+	LevelManager.report("wall_built")
+	var flat := PackedVector2Array()
+	for p in pts:
+		flat.append(Vector2(p.x, p.z))
+	for i in flat.size() - 1:
+		if flat[i].distance_to(flat[i + 1]) > DOOR_MIN_LENGTH:
+			LevelManager.report("door_built")
+			break
+	if flat.size() >= 4 and flat[0].distance_to(flat[flat.size() - 1]) <= Challenges.CLOSE_DISTANCE:
+		for tent in placer.positions_of("tent"):
+			if Geometry2D.is_point_in_polygon(Vector2(tent.x, tent.z), flat):
+				LevelManager.report("fortress_built")
+				break
 
 # --- Suasana malam ----------------------------------------------------------
 
@@ -207,8 +300,8 @@ func _setup_ground() -> void:
 	# Lingkaran tipis penanda batas area bangun.
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = BUILD_RADIUS - 0.06
-	torus.outer_radius = BUILD_RADIUS + 0.06
+	torus.inner_radius = build_radius - 0.06
+	torus.outer_radius = build_radius + 0.06
 	torus.rings = 96
 	torus.ring_segments = 4
 	var ring_mat := StandardMaterial3D.new()
@@ -255,8 +348,11 @@ func _build_starter_camp() -> void:
 func select_tool(index: int) -> void:
 	if index < 0 or index >= TOOLS.size():
 		return
+	if not allowed_tools.has(TOOLS[index]["id"]):
+		hud.show_toast(TOOLS[index]["name"] + " terbuka di level berikutnya")
+		return
 	if _tool_id() == "wall" and index != _tool_index:
-		walls.commit()
+		_commit_wall()
 	_tool_index = index
 	placer.set_tool(_tool_id())
 	placer.update_cursor(_cursor)
@@ -281,7 +377,7 @@ func _ground_point(screen_pos: Vector2) -> Variant:
 	return p
 
 func _inside_build_area(p: Vector3) -> bool:
-	return Vector2(p.x, p.z).length() <= BUILD_RADIUS
+	return Vector2(p.x, p.z).length() <= build_radius
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
@@ -293,7 +389,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			_on_left_click(_ground_point(e.position))
 		elif e.button_index == MOUSE_BUTTON_RIGHT:
 			if _tool_id() == "wall":
-				walls.commit()
+				_commit_wall()
 				_update_stats()
 			else:
 				placer.rotate_ghost(1)
@@ -314,7 +410,8 @@ func _on_left_click(p: Variant) -> void:
 			if not placer.erase_at(p) and not walls.erase_near(p, PropPlacer.ERASE_RADIUS):
 				hud.show_toast("Tidak ada objek atau tembok di situ")
 		_:
-			placer.place(p)
+			if placer.place(p) and PLACE_EVENTS.has(_tool_id()):
+				LevelManager.report(PLACE_EVENTS[_tool_id()])
 	_update_stats()
 
 func _on_key(keycode: Key) -> void:
@@ -344,17 +441,29 @@ func _undo() -> void:
 
 func _update_stats() -> void:
 	hud.set_stats(placer.placed_count, walls.wall_count())
-	challenges.evaluate(placer.to_data(), walls.to_data())
+	if level == null:
+		challenges.evaluate(placer.to_data(), walls.to_data())
 	_refresh_challenges()
 
+## Panel kiri: tujuan level (mode level) atau tantangan santai (Mode Bebas).
 func _refresh_challenges() -> void:
 	var items: Array = []
+	if level:
+		for objective in level.objectives:
+			var count := LevelManager.count_of(objective)
+			var text := objective.title
+			if objective.target > 1:
+				text += "  %d/%d" % [count, objective.target]
+			items.append([text, count >= objective.target])
+		hud.set_challenges(items, "Level %d: %s" % [LevelManager.level_index(level.id) + 1, level.title])
+		return
 	for item in Challenges.LIST:
 		items.append([item["title"], challenges.is_done(item["id"])])
 	hud.set_challenges(items)
 
+## Tantangan santai hanya berlaku di Mode Bebas.
 func _complete(id: String) -> void:
-	if not challenges.is_done(id):
+	if level == null and not challenges.is_done(id):
 		challenges.mark(id)
 		_refresh_challenges()
 
@@ -369,6 +478,8 @@ func _on_lights_changed(on: bool) -> void:
 func _on_new_day() -> void:
 	hud.show_toast("Selamat pagi!")
 	_complete("night")
+	LevelManager.report("night_survived")
+	_sheep_reported = false
 
 ## Saat malam, setiap domba menuju api unggun terdekat (kalau ada).
 func _update_sheep() -> void:
@@ -389,6 +500,9 @@ func _update_sheep() -> void:
 			gathered += 1
 	if gathered >= 3:
 		_complete("sheep")
+		if not _sheep_reported:
+			_sheep_reported = true
+			LevelManager.report("sheep_gathered")
 
 ## Penanda kecil di bawah kursor saat alat Tembok aktif.
 func _update_wall_marker() -> void:
