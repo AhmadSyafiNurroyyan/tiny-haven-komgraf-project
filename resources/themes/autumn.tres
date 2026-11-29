@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ThemeData" format=3]
+
+[ext_resource type="Script" path="res://scripts/theme/theme_data.gd" id="1_theme"]
+[ext_resource type="PackedScene" path="res://assets/model/nature/tree_oak_fall.glb" id="tree_0"]
+[ext_resource type="PackedScene" path="res://assets/model/nature/tree_default_fall.glb" id="tree_1"]
+[ext_resource type="PackedScene" path="res://assets/model/nature/tree_fat_fall.glb" id="tree_2"]
+[ext_resource type="PackedScene" path="res://assets/model/nature/tree_tall_fall.glb" id="tree_3"]
+[ext_resource type="PackedScene" path="res://assets/model/nature/tree_small_fall.glb" id="tree_4"]
+
+[resource]
+script = ExtResource("1_theme")
+id = "autumn"
+display_name = "Musim Gugur"
+sky_top_day = Color(0.5, 0.7, 0.84, 1)
+sky_top_night = Color(0.1, 0.05, 0.18, 1)
+sky_horizon_day = Color(1, 0.82, 0.6, 1)
+sky_horizon_night = Color(0.76, 0.25, 0.42, 1)
+ground_horizon_day = Color(0.45, 0.35, 0.3, 1)
+ground_horizon_night = Color(0.1, 0.05, 0.12, 1)
+dusk_horizon = Color(1, 0.42, 0.24, 1)
+fog_day = Color(0.91, 0.79, 0.63, 1)
+fog_night = Color(0.29, 0.14, 0.22, 1)
+fog_density_day = 0.002
+fog_density_night = 0.012
+sun_color = Color(1, 0.88, 0.69, 1)
+sun_energy = 1.1
+sun_azimuth = -125.0
+dusk_color = Color(1, 0.55, 0.3, 1)
+moon_color = Color(1, 0.78, 0.7, 1)
+moon_energy = 0.7
+ground_color_day = Color(0.52, 0.5, 0.24, 1)
+ground_color_night = Color(0.45, 0.22, 0.18, 1)
+ambient_energy_day = 0.22
+ambient_energy_night = 0.85
+glow_intensity_day = 0.5
+glow_intensity_night = 0.9
+tree_scenes = Array[PackedScene]([ExtResource("tree_0"), ExtResource("tree_1"), ExtResource("tree_2"), ExtResource("tree_3"), ExtResource("tree_4")])

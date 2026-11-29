@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="LevelData" format=3]
+
+[ext_resource type="Script" path="res://scripts/level/level_data.gd" id="1_level"]
+[ext_resource type="Script" path="res://scripts/level/objective_data.gd" id="2_objective"]
+[ext_resource type="Resource" path="res://resources/themes/forest.tres" id="3_theme"]
+
+[sub_resource type="Resource" id="obj_0"]
+script = ExtResource("2_objective")
+id = "trees"
+title = "Tanam 6 pohon"
+event = "tree_planted"
+target = 6
+
+[sub_resource type="Resource" id="obj_1"]
+script = ExtResource("2_objective")
+id = "rocks"
+title = "Taruh 4 batu"
+event = "rock_placed"
+target = 4
+
+[sub_resource type="Resource" id="obj_2"]
+script = ExtResource("2_objective")
+id = "walls"
+title = "Bangun 2 tembok"
+event = "wall_built"
+target = 2
+
+[sub_resource type="Resource" id="obj_3"]
+script = ExtResource("2_objective")
+id = "door"
+title = "Buat tembok berpintu"
+event = "door_built"
+target = 1
+
+[resource]
+script = ExtResource("1_level")
+id = "level_01"
+title = "Padang Awal"
+intro = "Mulai dari padang kecil. Hanya ada tembok, pohon, dan batu."
+theme = ExtResource("3_theme")
+build_radius = 14.0
+tools = Array[String](["wall", "tree", "rock", "erase"])
+unlock_text = "Tanaman, Pagar, Tenda, dan Api unggun"
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3")])
