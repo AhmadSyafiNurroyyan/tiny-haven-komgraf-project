@@ -40,6 +40,7 @@ func _run() -> void:
 	_check(lm.levels.size() == 3, "3 level dimuat dari resources/levels")
 	_check(lm.is_unlocked(0) and not lm.is_unlocked(1), "awal: hanya level 1 terbuka")
 	_check(not lm.free_mode_tools().has("fence"), "awal: pagar belum terbuka di Mode Bebas")
+	_check(lm.free_mode_theme().id == "forest", "awal: Mode Bebas bertema Hutan")
 
 	# Level 1: tema hutan, area kecil, pagar terkunci.
 	var world := _open_world("level_01")
@@ -66,6 +67,7 @@ func _run() -> void:
 	_check(lm.is_unlocked(1), "level 2 terbuka")
 	_check(lm.free_mode_tools().has("fence") and lm.free_mode_tools().has("campfire"),
 		"Mode Bebas mendapat pagar dan api unggun")
+	_check(lm.free_mode_theme().id == "autumn", "Mode Bebas ikut tema level tertinggi yang terbuka")
 	paused = false
 	world.queue_free()
 	await process_frame

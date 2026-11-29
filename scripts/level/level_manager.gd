@@ -133,6 +133,14 @@ func free_mode_tools() -> Array[String]:
 			tools = levels[i].tools
 	return tools
 
+## Tema Mode Bebas = tema level tertinggi yang sudah terbuka.
+func free_mode_theme() -> ThemeData:
+	var theme: ThemeData = null
+	for i in levels.size():
+		if is_unlocked(i) and levels[i].theme != null:
+			theme = levels[i].theme
+	return theme
+
 func next_level() -> LevelData:
 	if current == null:
 		return null

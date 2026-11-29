@@ -7,7 +7,7 @@ extends Node
 signal theme_changed(theme: ThemeData)
 
 const THEME_DIR := "res://resources/themes/"
-## Urutan tema untuk tombol pilihan di menu Mode Bebas.
+## Daftar semua tema yang tersedia.
 const THEME_IDS: Array[String] = ["forest", "autumn", "winter"]
 
 var current: ThemeData

@@ -68,7 +68,8 @@ Mau membagikan versi browser lewat itch.io? Lihat [docs/DEPLOY.md](docs/DEPLOY.m
 | **Z** | Batalkan (undo) |
 | **Tahan Shift** | Kunci posisi ke grid 0,5 m |
 | **W A S D** atau **panah** | Geser kamera |
-| **Klik tengah + geser** | Putar kamera |
+| **Q / E** | Putar kamera ke kiri / kanan |
+| **Klik tengah + geser** | Putar dan miringkan kamera (kalau mouse punya tombol tengah) |
 | **Scroll** | Zoom kamera |
 | **T** | Ubah kecepatan waktu (1x, 6x, berhenti) |
 | **C** | Ganti cuaca (cerah, berangin, hujan) |
@@ -111,7 +112,7 @@ Alat yang belum terbuka tampil redup di toolbar. Setiap level punya simpanan sen
 
 ### Mode Bebas
 
-Membangun sesuka hati dengan **semua alat yang sudah kamu buka** di Petualangan, ditambah 8 tantangan santai. Temanya bisa dipilih di layar Pilih Mode (Hutan, Musim Gugur, atau Salju).
+Membangun sesuka hati dengan **semua alat yang sudah kamu buka** di Petualangan, ditambah 8 tantangan santai. Temanya mengikuti level tertinggi yang sudah terbuka, jadi setelah Level 3 terbuka Mode Bebas ikut bersalju.
 
 ## Siang, malam, dan cuaca
 
@@ -151,7 +152,8 @@ Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.6.1** (terbaru, branch `main`) | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | Unduh dari Releases, atau clone biasa |
+| **v0.6.2** (terbaru, branch `main`) | Kamera bisa diputar dengan Q / E, tema Mode Bebas mengikuti level | Unduh dari Releases, atau clone biasa |
+| **v0.6.1** | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | `git checkout v0.6.1` |
 | **v0.6** | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | `git checkout v0.6` |
 | **v0.5.2** | Siap dimainkan: ada file .exe dan versi web di Releases | `git checkout v0.5.2` |
 | **v0.5.1** | Perbaikan: alat Hapus bisa menghapus tembok | `git checkout v0.5.1` |

@@ -28,7 +28,15 @@ func _unhandled_input(e: InputEvent) -> void:
 			dist = minf(40.0, dist + 1.0)
 			_apply()
 
+## Kecepatan putar kamera dengan tombol Q dan E (radian per detik).
+const KEY_TURN_SPEED := 1.6
+
 func _process(delta: float) -> void:
+	# Q dan E memutar kamera, untuk laptop yang tidak punya klik tengah.
+	var turn := float(Input.is_physical_key_pressed(KEY_Q)) - float(Input.is_physical_key_pressed(KEY_E))
+	if turn != 0.0:
+		yaw += turn * KEY_TURN_SPEED * delta
+		_apply()
 	var v := Vector3(Input.get_axis("ui_left", "ui_right"), 0, Input.get_axis("ui_up", "ui_down"))
 	# Iterasi 4: WASD juga bisa dipakai selain tombol panah.
 	v.x += float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))

@@ -15,6 +15,7 @@ func _run() -> void:
 	var ui = menu.get_node("CanvasLayer")
 	ui._open_settings()
 	ui._open_credits()
+	ui._open_mode_select()
 	await process_frame
 
 	var world: Node = load("res://scenes/world/main.tscn").instantiate()

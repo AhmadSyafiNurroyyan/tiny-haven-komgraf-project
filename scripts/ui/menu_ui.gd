@@ -210,25 +210,12 @@ func _open_mode_select() -> void:
 		button.pressed.connect(GameState.play_mode.bind(data.id))
 		body.add_child(_centered(button))
 
-	var free_row := HBoxContainer.new()
-	free_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	free_row.add_theme_constant_override("separation", 10)
-	var free_button := UiTheme.plate_button("Mode Bebas", Vector2(290.0, 50.0), 16)
+	var free_button := UiTheme.plate_button("Mode Bebas", Vector2(520.0, 50.0), 16)
 	free_button.pressed.connect(GameState.play_mode.bind("free"))
-	free_row.add_child(free_button)
-	var theme_button := UiTheme.plate_button("", Vector2(220.0, 50.0), 16)
-	theme_button.text = "Tema: " + ThemeManager.get_theme(GameState.free_theme).display_name
-	theme_button.pressed.connect(func() -> void:
-		var ids := ThemeManager.THEME_IDS
-		var next := ids[(ids.find(GameState.free_theme) + 1) % ids.size()]
-		GameState.free_theme = next
-		GameState.save_settings()
-		theme_button.text = "Tema: " + ThemeManager.get_theme(next).display_name)
-	free_row.add_child(theme_button)
-	body.add_child(free_row)
+	body.add_child(_centered(free_button))
 
 	var hint := UiTheme.label("Selesaikan level untuk membuka alat baru.
-Mode Bebas memakai semua alat yang sudah terbuka.", 16, UiTheme.LAVENDER)
+Mode Bebas memakai alat dan tema level terakhir yang terbuka.", 16, UiTheme.LAVENDER)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	body.add_child(hint)
 

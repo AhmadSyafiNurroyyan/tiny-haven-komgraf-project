@@ -19,7 +19,7 @@ Urutan autoload di `project.godot` penting: `GameState`, lalu `ThemeManager`, la
 2. Simpan, misalnya sebagai `resources/themes/sakura.tres`.
 3. Isi `id` (harus sama dengan nama file, yaitu `sakura`) dan `display_name`, lalu ubah nilainya di Inspector. Grupnya: Langit, Kabut, Matahari (warna, energi, arah), Bulan, Tanah, Cahaya sekitar (ambient dan glow), Aset yang disebar (`tree_scenes` untuk pohon tema ini), dan Cuaca (`snow` untuk mengganti hujan dengan salju).
    Setiap nilai punya versi siang dan malam, dan `DayNightCycle` mencampurnya lewat fungsi bantu seperti `theme.sky_top(daylight)`.
-4. Supaya tema bisa dipilih di Mode Bebas, tambahkan id-nya ke `THEME_IDS` di `scripts/theme/theme_manager.gd`.
+4. Pasang tema itu ke sebuah level lewat kolom `theme` di LevelData. Mode Bebas otomatis memakai tema level tertinggi yang sudah terbuka.
 
 ## Menambah level baru
 

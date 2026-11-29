@@ -26,6 +26,7 @@ Klik kanan  selesai tembok / putar
 R           putar objek
 Z           undo
 Shift       kunci ke grid
+Q / E       putar kamera
 Tengah+geser  putar kamera
 Scroll      zoom
 WASD/Panah  geser kamera

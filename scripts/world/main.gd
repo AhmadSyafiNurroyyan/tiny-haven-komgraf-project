@@ -9,8 +9,8 @@ extends Node3D
 ##   - Petualangan: level dari resources/levels/. Setiap level memakai tema
 ##     sendiri, membatasi alat yang bisa dipakai, dan punya tujuan. Setiap
 ##     aksi pemain dilaporkan ke LevelManager.report(event).
-##   - Mode Bebas: semua alat yang sudah terbuka, tantangan santai iterasi 5,
-##     dan tema pilihan pemain.
+##   - Mode Bebas: semua alat dan tema dari level tertinggi yang sudah
+##     terbuka, ditambah tantangan santai iterasi 5.
 ##
 ## Pemain masuk ke sini dari tombol Mulai atau Lanjutkan di menu utama.
 ## Suasananya disamakan dengan menu: malam ungu, bulan sabit, kunang-kunang,
@@ -20,7 +20,7 @@ extends Node3D
 ##   1-9 pilih alat | Klik kiri taruh | Klik kanan selesai tembok / putar
 ##   R putar | Z undo | Shift kunci grid | F5 simpan | Esc jeda
 ##   T kecepatan waktu | C ganti cuaca | J daftar tantangan
-##   Klik tengah + geser putar kamera | Scroll zoom | WASD/Panah geser kamera
+##   Q/E atau klik tengah + geser putar kamera | Scroll zoom | WASD/Panah geser kamera
 
 const CameraRigScript = preload("res://scripts/world/camera_rig.gd")
 const WallBuilderScript = preload("res://scripts/world/wall_builder.gd")
@@ -202,7 +202,8 @@ func _setup_mode() -> void:
 		allowed_tools = level.tools.duplicate()
 	else:
 		LevelManager.stop()
-		ThemeManager.apply_id(GameState.free_theme)
+		# Mode Bebas mengikuti tema level tertinggi yang sudah terbuka.
+		ThemeManager.apply(LevelManager.free_mode_theme())
 		build_radius = FREE_BUILD_RADIUS
 		allowed_tools = LevelManager.free_mode_tools().duplicate()
 	if not allowed_tools.has("wall"):

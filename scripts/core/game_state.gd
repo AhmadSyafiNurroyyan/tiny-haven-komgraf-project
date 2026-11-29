@@ -18,8 +18,6 @@ var save_path := SAVE_PATH
 var mode := "free"
 ## Mode terakhir yang dimainkan, untuk tombol Lanjutkan.
 var last_mode := ""
-## Tema pilihan pemain untuk Mode Bebas.
-var free_theme := "forest"
 const SAVE_VERSION := 1
 
 const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
@@ -117,7 +115,6 @@ func load_settings() -> void:
 	shadow_quality = clampi(config.get_value("graphics", "shadow_quality", shadow_quality), 0, SHADOW_LABELS.size() - 1)
 	msaa = clampi(config.get_value("graphics", "msaa", msaa), 0, MSAA_LABELS.size() - 1)
 	last_mode = config.get_value("game", "last_mode", last_mode)
-	free_theme = config.get_value("game", "free_theme", free_theme)
 
 func save_settings() -> void:
 	var config := ConfigFile.new()
@@ -126,7 +123,6 @@ func save_settings() -> void:
 	config.set_value("graphics", "shadow_quality", shadow_quality)
 	config.set_value("graphics", "msaa", msaa)
 	config.set_value("game", "last_mode", last_mode)
-	config.set_value("game", "free_theme", free_theme)
 	config.save(SETTINGS_PATH)
 
 func apply_settings() -> void:
