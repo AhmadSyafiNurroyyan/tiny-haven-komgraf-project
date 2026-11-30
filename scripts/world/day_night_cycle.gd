@@ -44,7 +44,9 @@ var overcast: float = 0.0
 var _light: DirectionalLight3D
 var _env: Environment
 var _sky: ShaderMaterial
-var _ground: StandardMaterial3D
+## Iterasi 7: tanah memakai shaders/ground.gdshader (ShaderMaterial).
+## StandardMaterial3D tetap diterima supaya scene lama tidak rusak.
+var _ground: Material
 var _lights_on := true
 
 ## Renderer Compatibility (dipakai versi web) menghitung cahaya lebih terang
@@ -56,7 +58,7 @@ func _ready() -> void:
 	# NightLight mencari siklus ini lewat grup, jadi lampu tidak perlu disambungkan manual.
 	add_to_group("day_night")
 
-func setup(light: DirectionalLight3D, env: Environment, sky: ShaderMaterial, ground: StandardMaterial3D = null) -> void:
+func setup(light: DirectionalLight3D, env: Environment, sky: ShaderMaterial, ground: Material = null) -> void:
 	_light = light
 	_env = env
 	_sky = sky
@@ -119,8 +121,10 @@ func _update(force: bool) -> void:
 
 	_env.ambient_light_energy = theme.ambient_energy(daylight) * cloud_dim * light_scale()
 	_env.glow_intensity = theme.glow_intensity(daylight)
-	if _ground:
-		_ground.albedo_color = theme.ground_color(daylight)
+	if _ground is ShaderMaterial:
+		(_ground as ShaderMaterial).set_shader_parameter("base_color", theme.ground_color(daylight))
+	elif _ground is StandardMaterial3D:
+		(_ground as StandardMaterial3D).albedo_color = theme.ground_color(daylight)
 	_env.fog_light_color = theme.fog_color(daylight).lerp(grey, overcast * 0.5)
 	_env.fog_density = theme.fog_density(daylight) + overcast * 0.012
 

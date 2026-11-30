@@ -8,7 +8,7 @@ Semua aset pihak ketiga yang dipakai di Tiny Haven dicatat di sini.
 - Sumber: https://kenney.nl/assets/nature-kit
 - Pembuat: Kenney (Kenney Vleugels)
 - Lisensi: CC0 1.0 Universal (domain publik, atribusi tidak wajib)
-- Dipakai pada: `assets/model/nature/*.glb` - pohon, batu, tunggul, tenda, api unggun, bunga, jamur, dan tumpukan kayu
+- Dipakai pada: `assets/model/nature/*.glb` - pohon, batu, tunggul, tenda, api unggun, bunga, jamur, tumpukan kayu, dan tile jalan setapak
 
 ### Tiny Glade (diorama)
 - Sumber: https://sketchfab.com/3d-models/tiny-glade-a30d8e3aad714c7fa8582c4ef23835e2
@@ -31,4 +31,5 @@ Semua aset pihak ketiga yang dipakai di Tiny Haven dicatat di sini.
 - Catatan penting: versi demo ini TIDAK BOLEH dipakai untuk keperluan komersial. Untuk tugas kuliah yang tidak menghasilkan keuntungan, penggunaannya masih sesuai. Kalau game ini nanti dirilis komersial, lisensi penuh harus dibeli lebih dulu di https://edricstudio.com/magic-light-font/
 
 ## Aset buatan sendiri
+- Semua suara di `assets/audio/` (suasana siang, malam, hujan, api unggun, dan efek) disintesis oleh `tools/generate_sounds.py` dari gelombang sinus dan noise. Tidak ada rekaman pihak ketiga.
 - Alas tanah, penataan scene, penyebaran hutan prosedural, pengaturan cahaya malam, dan seluruh tampilan antarmuka dibuat oleh tim.

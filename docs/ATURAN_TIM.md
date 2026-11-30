@@ -17,10 +17,11 @@
 
 ## Pembagian tugas
 
-| Area | Penanggung jawab | Scene atau folder |
-|---|---|---|
-| Dunia utama | ISI | `scenes/world/` |
-| Cuaca (hujan dan angin) | ISI | `scenes/effects/` |
-| Pencahayaan dan siklus siang-malam | ISI | `scripts/day_night_cycle.gd` |
-| Props dan aset | ISI | `scenes/props/`, `assets/` |
-| UI dan kamera | ISI | `scenes/ui/` |
+Mulai iterasi 7, satu anggota memegang satu sistem supaya semua punya bagian yang bisa dijelaskan saat demo. Isi kolom penanggung jawab setelah rapat tim.
+
+| Area | Penanggung jawab | File utama | Konsep grafis yang harus bisa dijelaskan |
+|---|---|---|---|
+| Langit, siang-malam, tema | ISI | `scripts/world/day_night_cycle.gd`, `shaders/night_sky.gdshader`, `scripts/theme/theme_data.gd` | Interpolasi warna, sky shader, directional light |
+| Bangunan dan rumah | ISI | `scripts/world/wall_builder.gd`, rumah (iterasi 8) | MultiMesh, mesh prosedural, material emission |
+| Cuaca, tanah, suara, dan efek | ISI | `scripts/world/weather.gd`, `shaders/wind_sway.gdshader`, `shaders/ground.gdshader`, `scripts/world/soundscape.gd` | Sistem partikel, vertex shader, noise prosedural |
+| Kamera, UI, dan level | ISI | `scripts/world/camera_rig.gd`, `scripts/ui/game_hud.gd`, `scripts/level/level_manager.gd` | Transformasi kamera, proyeksi, ray picking |

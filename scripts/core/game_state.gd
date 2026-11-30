@@ -40,10 +40,14 @@ const MSAA_VALUES: Array[int] = [
 	Viewport.MSAA_4X,
 ]
 
+## Iterasi 7: volume suara keseluruhan (bus Master), dalam persen.
+const VOLUME_LEVELS: Array[int] = [0, 25, 50, 75, 100]
+
 var fullscreen := false
 var vsync := true
 var shadow_quality := 2
 var msaa := 1
+var volume := 3
 
 ## true kalau pemain menekan Lanjutkan di menu utama.
 var continue_requested := false
@@ -114,6 +118,7 @@ func load_settings() -> void:
 	vsync = config.get_value("display", "vsync", vsync)
 	shadow_quality = clampi(config.get_value("graphics", "shadow_quality", shadow_quality), 0, SHADOW_LABELS.size() - 1)
 	msaa = clampi(config.get_value("graphics", "msaa", msaa), 0, MSAA_LABELS.size() - 1)
+	volume = clampi(config.get_value("audio", "volume", volume), 0, VOLUME_LEVELS.size() - 1)
 	last_mode = config.get_value("game", "last_mode", last_mode)
 
 func save_settings() -> void:
@@ -122,6 +127,7 @@ func save_settings() -> void:
 	config.set_value("display", "vsync", vsync)
 	config.set_value("graphics", "shadow_quality", shadow_quality)
 	config.set_value("graphics", "msaa", msaa)
+	config.set_value("audio", "volume", volume)
 	config.set_value("game", "last_mode", last_mode)
 	config.save(SETTINGS_PATH)
 
@@ -130,6 +136,9 @@ func apply_settings() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality(SHADOW_FILTER[shadow_quality])
 	RenderingServer.positional_soft_shadow_filter_set_quality(SHADOW_FILTER[shadow_quality])
 	get_viewport().msaa_3d = MSAA_VALUES[msaa]
+	var level: float = VOLUME_LEVELS[volume] / 100.0
+	AudioServer.set_bus_mute(0, level <= 0.0)
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(level, 0.001)))
 
 	# Mode jendela dan VSync tidak berlaku tanpa layar (headless) atau di browser.
 	if DisplayServer.get_name() == "headless" or OS.has_feature("web"):

@@ -2,7 +2,7 @@ class_name SettingsPanel
 extends Control
 ## Jendela Pengaturan yang dipakai di menu utama dan di menu jeda.
 ##
-## Isinya empat pilihan grafis. Setiap kali diklik, nilainya langsung
+## Isinya empat pilihan grafis dan volume suara (iterasi 7). Setiap kali diklik, nilainya langsung
 ## diterapkan dan disimpan lewat autoload GameState, jadi tidak perlu
 ## tombol "Terapkan".
 
@@ -28,6 +28,7 @@ func _ready() -> void:
 	_add_row(body, "vsync", "VSync")
 	_add_row(body, "shadow_quality", "Bayangan")
 	_add_row(body, "msaa", "Anti-aliasing")
+	_add_row(body, "volume", "Suara")
 
 	var hint := UiTheme.label("Bayangan dan anti-aliasing tinggi\nlebih halus tapi lebih berat.", 16, UiTheme.LAVENDER)
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -68,6 +69,8 @@ func _cycle(key: String) -> void:
 			GameState.set_and_apply(key, (GameState.shadow_quality + 1) % GameState.SHADOW_LABELS.size())
 		"msaa":
 			GameState.set_and_apply(key, (GameState.msaa + 1) % GameState.MSAA_LABELS.size())
+		"volume":
+			GameState.set_and_apply(key, (GameState.volume + 1) % GameState.VOLUME_LEVELS.size())
 	_refresh()
 
 func _refresh() -> void:
@@ -75,6 +78,8 @@ func _refresh() -> void:
 	(_rows["vsync"] as Button).text = "Nyala" if GameState.vsync else "Mati"
 	(_rows["shadow_quality"] as Button).text = GameState.SHADOW_LABELS[GameState.shadow_quality]
 	(_rows["msaa"] as Button).text = GameState.MSAA_LABELS[GameState.msaa]
+	var level: int = GameState.VOLUME_LEVELS[GameState.volume]
+	(_rows["volume"] as Button).text = "Mati" if level == 0 else "%d%%" % level
 
 func _close() -> void:
 	closed.emit()
