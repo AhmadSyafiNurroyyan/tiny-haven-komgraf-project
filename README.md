@@ -4,7 +4,7 @@
 
 Tidak ada musuh, tidak ada misi, tidak ada batas waktu. Kamu cukup menata pohon, tembok batu, tenda, api unggun, dan lentera sesukamu, lalu menikmati cahaya hangat yang menerangi padang malam.
 
-> **Versi terbaru: v0.6 (Iterasi 6)** menambahkan mode **Petualangan** berisi 3 level dengan tema berbeda (Hutan, Musim Gugur, Salju). Setiap level yang selesai membuka alat baru dan area bangun yang lebih luas. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
+> **Versi terbaru: v0.7 (Iterasi 7)** membuat dunia terlihat dan terdengar utuh: tanah rumput yang warnanya tidak rata, jalan setapak berkelok dari kemah ke hutan, suara siang, malam, hujan, dan api unggun, bunyi saat menaruh objek, serta ukuran tembok dan domba yang disamakan dengan model lain. Iterasi 6 menambahkan mode **Petualangan** berisi 3 level dengan tema berbeda. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
 
 <p align="center">
   <img src="docs/screenshots/menu-utama.png" alt="Menu utama Tiny Haven" width="720">
@@ -124,6 +124,7 @@ Membangun sesuka hati dengan **semua alat yang sudah kamu buka** di Petualangan,
   - *Berangin*: pohon dan bunga bergoyang.
   - *Hujan*: hujan turun, angin bertiup, dan langit lebih gelap.
 - **Domba** berkumpul mengelilingi api unggun terdekat saat malam, lalu berkeliaran lagi saat pagi.
+- **Suara** ikut berubah: angin dan kicau burung saat siang, jangkrik saat malam, dan desis hujan saat hujan. Api unggun berderak makin keras saat kamera mendekat. Setiap jenis objek punya bunyi sendiri saat ditaruh (daun berdesir untuk pohon, batu beradu, kayu diketuk, api menyala, denting lentera), begitu juga menambah titik tembok dan menghapus.
 
 ## Tantangan santai
 
@@ -144,7 +145,7 @@ Tantangan yang sudah selesai ikut tersimpan bersama dunia.
 
 - **Mulai**: membuat dunia baru dengan kemah kecil sebagai titik awal.
 - **Lanjutkan**: membuka dunia yang terakhir disimpan. Tombol ini redup kalau belum ada simpanan.
-- **Pengaturan**: layar penuh, VSync, kualitas bayangan, dan anti-aliasing. Perubahan langsung berlaku dan diingat.
+- **Pengaturan**: layar penuh, VSync, kualitas bayangan, anti-aliasing, dan volume suara (Mati, 25%, 50%, 75%, 100%). Perubahan langsung berlaku dan diingat.
 - **Kredit**: tim pembuat dan sumber aset.
 
 Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
@@ -153,7 +154,8 @@ Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.6.3** (terbaru, branch `main`) | Kamera bisa naik/turun (Page Up/Down atau Shift + Scroll) | Unduh dari Releases, atau clone biasa |
+| **v0.7** (terbaru, branch `main`) | Iterasi 7: tanah bernoise, jalan setapak, suara suasana dan efek, skala tembok dan domba disamakan, volume di Pengaturan | Unduh dari Releases, atau clone biasa |
+| **v0.6.3** | Kamera bisa naik/turun (Page Up/Down atau Shift + Scroll) | `git checkout v0.6.3` |
 | **v0.6.2** | Kamera bisa diputar dengan Q / E, tema Mode Bebas mengikuti level | `git checkout v0.6.2` |
 | **v0.6.1** | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | `git checkout v0.6.1` |
 | **v0.6** | Mode Petualangan: 3 level, 3 tema, alat terbuka bertahap | `git checkout v0.6` |
@@ -173,6 +175,7 @@ Kembali ke versi terbaru dengan `git checkout main`.
 ```
 tiny-haven/
 ├── assets/
+│   ├── audio/            Suara suasana dan efek (.wav, Git LFS), dibuat oleh tools/generate_sounds.py
 │   ├── fonts/            Font judul (Magic Light) dan antarmuka (Minecraft)
 │   ├── icon/             Ikon game
 │   └── model/nature/     Model 3D Kenney Nature Kit (.glb, Git LFS)
@@ -188,8 +191,9 @@ tiny-haven/
 ├── resources/
 │   ├── themes/           forest.tres, autumn.tres, winter.tres
 │   └── levels/           level_01.tres sampai level_03.tres
-├── shaders/              Shader langit (siang/malam, bintang, bulan) dan goyangan angin
+├── shaders/              Shader langit (siang/malam, bintang, bulan), tanah bernoise, dan goyangan angin
 ├── tests/                Tes otomatis yang dijalankan tanpa layar
+├── tools/                Skrip Python pembuat suara (tidak diimpor Godot)
 ├── docs/                 Tangkapan layar, panduan deploy, aturan kerja tim
 ├── LICENSES.md           Sumber dan lisensi aset
 └── project.godot
@@ -200,11 +204,13 @@ tiny-haven/
 - **Pencahayaan**: cahaya bulan (directional light) dengan bayangan, serta point light dari api unggun dan lentera. Api unggun berkedip memakai dua gelombang sinus.
 - **Shading dan material**: bahan emissive pada kaca lentera dan bara api yang memicu efek glow, serta ghost preview transparan.
 - **Shader**: `shaders/night_sky.gdshader` menggambar gradasi langit, bintang dari fungsi hash, bulan sabit dari dua lingkaran yang dikurangkan, dan matahari saat siang.
+- **Noise prosedural**: `shaders/ground.gdshader` mewarnai rumput dengan value noise dan fbm (beberapa oktaf noise ditumpuk) yang dihitung dari posisi dunia, sehingga muncul petak rumput gelap-terang, rumput kering, dan tanah terbuka tanpa tekstur gambar.
 - **Vertex shader**: `shaders/wind_sway.gdshader` menggoyangkan pohon. Geseran tiap titik naik kuadratik terhadap tingginya, mengikuti gelombang sinus.
 - **Interpolasi warna**: siklus siang-malam mencampur (lerp) warna langit, kabut, cahaya, dan rumput antara palet siang, senja, dan malam berdasarkan tinggi matahari.
 - **Sistem partikel**: hujan (ribuan tetes yang mengikuti kamera dan miring tertiup angin), bara api, dan kunang-kunang.
 - **Geometri prosedural**: tembok disusun dari ribuan batu kotak memakai MultiMesh, dan lentera dibuat dari primitif.
-- **Transformasi**: rotasi, skala acak, dan proyeksi kursor ke bidang tanah (ray casting).
+- **Transformasi**: rotasi, skala acak, dan proyeksi kursor ke bidang tanah (ray casting). Tile jalan setapak diputar kelipatan 90° sampai arah sambungannya cocok dengan sel sebelum dan sesudahnya (`scripts/world/footpath.gd`).
+- **Skala dunia**: tenda Kenney (tinggi 0,56) dipakai sebagai patokan, jadi 1 satuan dunia kira-kira 0,45 m. Tembok (0,78 dengan pintu 0,65) dan domba disesuaikan dengan patokan itu.
 
 ### Menambah tema atau level
 
@@ -218,7 +224,18 @@ godot --headless --path . -s res://tests/save_load_test.gd
 godot --headless --path . -s res://tests/ui_flow_test.gd
 godot --headless --path . -s res://tests/iteration5_test.gd
 godot --headless --path . -s res://tests/level_test.gd
+godot --headless --path . -s res://tests/iteration7_test.gd
 ```
+
+Di mode headless, Godot memakai driver audio "Dummy" yang tidak pernah memproses suara, jadi setelah tes selesai bisa muncul peringatan `ObjectDB instances were leaked` untuk stream suara. Peringatan itu tidak berarti tes gagal.
+
+### Membuat ulang suara
+
+```bash
+python tools/generate_sounds.py
+```
+
+Perlu Python 3 dan numpy. Semua suara disusun dari gelombang sinus dan noise yang disaring, jadi bebas lisensi. Untuk memakai rekaman CC0, timpa file `.wav` di `assets/audio/` dengan nama yang sama.
 
 Tes yang sama berjalan otomatis di GitHub Actions setiap ada push (lihat tab **Actions**).
 
@@ -246,5 +263,6 @@ Aset pihak ketiga:
 - Model 3D: [Kenney Nature Kit](https://kenney.nl/assets/nature-kit) (CC0)
 - Font judul: [Magic Light](https://www.fontspace.com/magic-light-font-f107354) oleh Edric Studio (versi demo, khusus penggunaan pribadi)
 - Font antarmuka: Minecraft
+- Suara: dibuat sendiri secara prosedural (`tools/generate_sounds.py`)
 
 Detail lisensi tiap aset ada di [LICENSES.md](LICENSES.md). Repo induk tim: [AhmadSyafiNurroyyan/tiny-haven-komgraf-project](https://github.com/AhmadSyafiNurroyyan/tiny-haven-komgraf-project).

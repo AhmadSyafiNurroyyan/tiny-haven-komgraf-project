@@ -1,8 +1,12 @@
 extends Node3D
 class_name Sheep
 
+## Iterasi 7: domba dikecilkan supaya tidak lebih tinggi dari tenda Kenney.
+## Bentuknya tetap dibuat dengan ukuran lama, lalu seluruh node diskalakan.
+const SIZE := 0.6
+
 var target := Vector3.ZERO
-var speed := 0.6
+var speed := 0.45
 var area := 12.0
 var wait := 0.0
 ## Iterasi 5: titik kumpul (api unggun terdekat) saat malam. null = jalan bebas.
@@ -10,6 +14,7 @@ var gather_point: Variant = null
 var _body: MeshInstance3D
 
 func _ready() -> void:
+	scale = Vector3.ONE * SIZE
 	_body = _part(_sphere(0.3), Color(0.95, 0.95, 0.92), Vector3(0, 0.35, 0))
 	_body.scale = Vector3(1, 0.85, 1.3)
 	_part(_sphere(0.14), Color(0.2, 0.18, 0.18), Vector3(0, 0.5, 0.42))  # kepala (+Z = depan)
@@ -48,7 +53,7 @@ func _process(delta: float) -> void:
 func _pick_next_target() -> void:
 	if gather_point != null:
 		var angle := randf() * TAU
-		var radius := randf_range(1.1, 2.0)
+		var radius := randf_range(0.8, 1.6)
 		target = (gather_point as Vector3) + Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
 		wait = randf_range(4.0, 9.0)
 	else:

@@ -4,12 +4,18 @@ class_name WallBuilder
 # Segmen yang cukup panjang otomatis dapat lubang pintu di tengah.
 # Batu di baris atas sebagian berwarna hijau (efek ivy).
 # Iterasi 4: tembok yang sudah selesai dicatat supaya bisa disimpan dan di-undo.
+# Iterasi 7: ukuran disamakan dengan model Kenney. Patokannya tenda Kenney
+# (tinggi 0,56 m). Tembok 0,78 m dengan pintu 0,65 m: pintu sedikit lebih
+# tinggi dari tenda, dan tembok tidak lagi terlihat raksasa.
 
-const ROW_H := 0.22
+const ROW_H := 0.13
 const ROWS := 6
-const THICK := 0.35
-const DOOR_W := 1.0
-const DOOR_ROWS := 4
+const THICK := 0.2
+const DOOR_W := 0.5
+const DOOR_ROWS := 5
+## Lebar batu acak (meter).
+const STONE_MIN := 0.18
+const STONE_MAX := 0.3
 
 var points: Array[Vector3] = []
 var _mmi: MultiMeshInstance3D
@@ -134,9 +140,9 @@ func _wall_segment(a: Vector3, b: Vector3, xf: Array[Transform3D], col: Array[Co
 	var angle := atan2(-dir.z, dir.x)
 	var door_mid := seg_len * 0.5 if seg_len > 4.0 else -1.0
 	for row in ROWS:
-		var t := _rng.randf_range(0.0, 0.15) if row % 2 == 0 else _rng.randf_range(0.2, 0.35)
+		var t := _rng.randf_range(0.0, 0.08) if row % 2 == 0 else _rng.randf_range(0.1, 0.2)
 		while t < seg_len:
-			var w := _rng.randf_range(0.3, 0.5)
+			var w := _rng.randf_range(STONE_MIN, STONE_MAX)
 			w = minf(w, seg_len - t)
 			var c := t + w * 0.5
 			t += w + 0.01

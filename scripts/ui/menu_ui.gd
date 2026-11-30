@@ -21,7 +21,7 @@ extends CanvasLayer
 
 const TITLE := "TINY HAVEN"
 const SUBTITLE := "A COZY MINIATURE WORLD BUILDER"
-const VERSION_TEXT := "Iterasi 6 - Prototipe"
+const VERSION_TEXT := "Iterasi 7 - Prototipe"
 
 const CREDITS_TEAM: Array[String] = [
 	"Rusdiansyah Alief Prasetya",
@@ -33,6 +33,7 @@ const CREDITS_ASSETS: Array[String] = [
 	"Model 3D: Kenney Nature Kit (CC0)",
 	"Font judul: Magic Light - Edric Studio",
 	"Font antarmuka: Minecraft",
+	"Suara: dibuat prosedural oleh tim",
 	"Mesin: Godot Engine 4.7",
 ]
 

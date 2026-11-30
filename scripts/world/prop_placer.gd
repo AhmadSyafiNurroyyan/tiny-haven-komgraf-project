@@ -13,6 +13,7 @@ extends Node3D
 ## sehingga pemain bisa "melukis" cahaya hangat di malam hari.
 
 const NATURE_DIR := "res://assets/model/nature/"
+const FIRE_SOUND := "res://assets/audio/fire.wav"
 
 const FIRE_WARM := Color("ff8a3d")
 const LANTERN_WARM := Color("ffcf8a")
@@ -55,6 +56,7 @@ var _ghost_scale: float = 1.0
 var _erase_marker: MeshInstance3D
 var _rng := RandomNumberGenerator.new()
 var _scene_cache: Dictionary = {}
+var _fire_sound: AudioStream
 ## Iterasi 5: lentera dan api unggun hanya menyala saat gelap (diatur DayNightCycle).
 var lights_on := true
 ## Iterasi 6: model pohon dari tema aktif (ThemeData.tree_scenes). Kosong = MODELS.
@@ -181,6 +183,8 @@ func _apply_night(node: Node, on: bool) -> void:
 				child.visible = on
 			elif child is CPUParticles3D:
 				child.emitting = on
+			elif child is AudioStreamPlayer3D and child.playing != on:
+				child.playing = on
 		if child.has_meta("night_glow"):
 			var mat: StandardMaterial3D = child.get_meta("night_glow")
 			mat.emission_energy_multiplier = 2.5 if on else 0.15
@@ -242,7 +246,7 @@ func _load_scene(file: String) -> PackedScene:
 
 func _make_ghost(node: Node) -> void:
 	for child in node.get_children():
-		if child is Light3D or child is GPUParticles3D or child is CPUParticles3D:
+		if child is Light3D or child is GPUParticles3D or child is CPUParticles3D or child is AudioStreamPlayer3D:
 			node.remove_child(child)
 			child.queue_free()
 			continue
@@ -289,6 +293,23 @@ func _decorate_campfire(node: Node3D) -> void:
 	embers.color_ramp = fade
 	embers.set_meta("night_only", true)
 	node.add_child(embers)
+
+	# Iterasi 7: suara derak api. AudioStreamPlayer3D makin pelan saat
+	# kamera menjauh, jadi api yang dekat terdengar paling jelas.
+	var crackle := AudioStreamPlayer3D.new()
+	crackle.stream = _fire_stream()
+	crackle.position = Vector3(0.0, 0.3, 0.0)
+	crackle.unit_size = 4.0
+	crackle.max_distance = 18.0
+	crackle.volume_db = -4.0
+	crackle.set_meta("night_only", true)
+	node.add_child(crackle)
+
+## Satu stream dipakai bersama semua api unggun.
+func _fire_stream() -> AudioStream:
+	if _fire_sound == null:
+		_fire_sound = Soundscape.load_loop(FIRE_SOUND)
+	return _fire_sound
 
 ## Lentera dibuat dari primitif: tiang, kap, dan kaca bercahaya.
 ## Bahan kaca memakai emission supaya terlihat menyala dan memicu efek glow.

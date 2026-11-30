@@ -12,6 +12,11 @@ extends Node3D
 ##   - Mode Bebas: semua alat dan tema dari level tertinggi yang sudah
 ##     terbuka, ditambah tantangan santai iterasi 5.
 ##
+## Iterasi 7 (fondasi dan suasana): tanah bernoise (shaders/ground.gdshader),
+## jalan setapak dari tile Kenney (footpath.gd), suara suasana dan efek
+## (soundscape.gd), serta skala tembok dan domba yang disamakan dengan model
+## Kenney.
+##
 ## Pemain masuk ke sini dari tombol Mulai atau Lanjutkan di menu utama.
 ## Suasananya disamakan dengan menu: malam ungu, bulan sabit, kunang-kunang,
 ## dan cahaya hangat dari api unggun serta lentera yang ditaruh pemain.
@@ -27,6 +32,7 @@ const WallBuilderScript = preload("res://scripts/world/wall_builder.gd")
 const SheepScript = preload("res://scripts/world/sheep.gd")
 const FirefliesScript = preload("res://scripts/world/fireflies.gd")
 const NightSkyShader = preload("res://shaders/night_sky.gdshader")
+const GroundShader = preload("res://shaders/ground.gdshader")
 
 ## Urutan alat = urutan tombol di toolbar dan tombol angka 1-9.
 const TOOLS: Array[Dictionary] = [
@@ -59,6 +65,16 @@ const PLACE_EVENTS := {
 	"campfire": "campfire_lit",
 	"lantern": "lantern_lit",
 }
+## Iterasi 7: bunyi saat menaruh objek, berbeda untuk tiap alat.
+const PLACE_SOUNDS := {
+	"tree": "rustle",
+	"rock": "rock",
+	"plant": "plant",
+	"fence": "wood",
+	"tent": "wood",
+	"campfire": "ignite",
+	"lantern": "ting",
+}
 ## Sisi tembok lebih panjang dari ini otomatis punya pintu (wall_builder.gd).
 const DOOR_MIN_LENGTH := 4.0
 const BORDER_INNER := 27.0
@@ -73,6 +89,8 @@ var placer: PropPlacer
 var hud: GameHud
 var day_night: DayNightCycle
 var weather: Weather
+var soundscape: Soundscape
+var footpath: Footpath
 var challenges := Challenges.new()
 var sheep: Array[Sheep] = []
 ## Level yang sedang dimainkan. null = Mode Bebas.
@@ -86,7 +104,7 @@ var _wall_marker: MeshInstance3D
 var _moon: DirectionalLight3D
 var _env: Environment
 var _sky_material: ShaderMaterial
-var _ground_material: StandardMaterial3D
+var _ground_material: ShaderMaterial
 var _tick: float = 0.0
 var _fireflies: CPUParticles3D
 var _was_raining := false
@@ -96,6 +114,10 @@ func _ready() -> void:
 	_setup_mode()
 	_setup_environment()
 	_setup_ground()
+	footpath = Footpath.new()
+	footpath.name = "Footpath"
+	add_child(footpath)
+	footpath.build()
 	_build_border_forest()
 
 	cam_rig = CameraRigScript.new()
@@ -152,6 +174,11 @@ func _ready() -> void:
 	add_child(weather)
 	weather.set_snow(ThemeManager.current.snow)
 	weather.weather_changed.connect(func(label: String) -> void: hud.show_toast("Cuaca: " + label))
+
+	soundscape = Soundscape.new()
+	soundscape.day_night = day_night
+	soundscape.weather = weather
+	add_child(soundscape)
 
 	challenges.completed.connect(func(title: String) -> void: hud.show_toast("Tantangan selesai: " + title))
 
@@ -293,9 +320,11 @@ func _setup_ground() -> void:
 	var ground := MeshInstance3D.new()
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(BORDER_OUTER * 2.5, BORDER_OUTER * 2.5)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = GRASS
-	mat.roughness = 1.0
+	# Iterasi 7: warna rumput bervariasi dari noise di shader. Warna dasarnya
+	# tetap diatur DayNightCycle mengikuti tema dan jam.
+	var mat := ShaderMaterial.new()
+	mat.shader = GroundShader
+	mat.set_shader_parameter("base_color", GRASS)
 	plane.material = mat
 	ground.mesh = plane
 	_ground_material = mat
@@ -338,6 +367,10 @@ func _build_border_forest() -> void:
 		var angle := rng.randf() * TAU
 		var radius := BORDER_INNER + sqrt(rng.randf()) * (BORDER_OUTER - BORDER_INNER)
 		tree.position = Vector3(cos(angle) * radius, 0.0, sin(angle) * radius)
+		# Jalan setapak masuk ke hutan, jadi pohon di atas jalan dilewati.
+		if footpath.is_near(tree.position, 1.3):
+			tree.free()
+			continue
 		tree.rotation.y = rng.randf() * TAU
 		tree.scale = Vector3.ONE * rng.randf_range(1.0, 1.8)
 		forest.add_child(tree)
@@ -360,6 +393,8 @@ func select_tool(index: int) -> void:
 		return
 	if _tool_id() == "wall" and index != _tool_index:
 		_commit_wall()
+	if index != _tool_index:
+		soundscape.play("click")
 	_tool_index = index
 	placer.set_tool(_tool_id())
 	placer.update_cursor(_cursor)
@@ -412,13 +447,18 @@ func _on_left_click(p: Variant) -> void:
 	match _tool_id():
 		"wall":
 			walls.add_point(p)
+			soundscape.play("stone")
 		"erase":
 			# Objek didahulukan; kalau tidak ada, coba hapus tembok terdekat.
-			if not placer.erase_at(p) and not walls.erase_near(p, PropPlacer.ERASE_RADIUS):
+			if placer.erase_at(p) or walls.erase_near(p, PropPlacer.ERASE_RADIUS):
+				soundscape.play("erase")
+			else:
 				hud.show_toast("Tidak ada objek atau tembok di situ")
 		_:
-			if placer.place(p) and PLACE_EVENTS.has(_tool_id()):
-				LevelManager.report(PLACE_EVENTS[_tool_id()])
+			if placer.place(p):
+				soundscape.play(PLACE_SOUNDS.get(_tool_id(), "place"))
+				if PLACE_EVENTS.has(_tool_id()):
+					LevelManager.report(PLACE_EVENTS[_tool_id()])
 	_update_stats()
 
 func _on_key(keycode: Key) -> void:
@@ -442,7 +482,9 @@ func _on_key(keycode: Key) -> void:
 ## Undo mengikuti alat yang aktif: tembok untuk alat Tembok, objek untuk lainnya.
 func _undo() -> void:
 	var done: bool = walls.undo() if _tool_id() == "wall" else placer.undo_last()
-	if not done:
+	if done:
+		soundscape.play("erase", -6.0)
+	else:
 		hud.show_toast("Tidak ada yang bisa di-undo")
 	_update_stats()
 
