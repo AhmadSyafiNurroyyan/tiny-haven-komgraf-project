@@ -39,6 +39,13 @@ title = "Lewati satu malam"
 event = "night_survived"
 target = 1
 
+[sub_resource type="Resource" id="obj_5"]
+script = ExtResource("2_objective")
+id = "yard_plants"
+title = "Hiasi halaman rumah dengan 3 tanaman"
+event = "plant_near_house"
+target = 3
+
 [resource]
 script = ExtResource("1_level")
 id = "level_02"
@@ -48,4 +55,4 @@ theme = ExtResource("3_theme")
 build_radius = 19.0
 tools = Array[String](["wall", "tree", "rock", "plant", "fence", "tent", "campfire", "erase"])
 unlock_text = "Lentera dan area bangun terluas"
-objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3"), SubResource("obj_4")])
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3"), SubResource("obj_4"), SubResource("obj_5")])

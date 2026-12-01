@@ -55,6 +55,10 @@ extends Resource
 @export var glow_intensity_day: float = 0.5
 @export var glow_intensity_night: float = 0.9
 
+@export_group("Bangunan")
+## Warna atap rumah mungil (iterasi 8). HouseBuilder membacanya saat atap dibuat.
+@export var roof_color := Color("b5503a")
+
 @export_group("Aset yang disebar")
 ## Pohon untuk hutan pembatas dan alat Pohon. Kosong = pohon bawaan.
 @export var tree_scenes: Array[PackedScene] = []

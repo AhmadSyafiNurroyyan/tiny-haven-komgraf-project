@@ -4,7 +4,7 @@
 
 Tidak ada musuh, tidak ada misi, tidak ada batas waktu. Kamu cukup menata pohon, tembok batu, tenda, api unggun, dan lentera sesukamu, lalu menikmati cahaya hangat yang menerangi padang malam.
 
-> **Versi terbaru: v0.7 (Iterasi 7)** membuat dunia terlihat dan terdengar utuh: tanah rumput yang warnanya tidak rata, jalan setapak berkelok dari kemah ke hutan, suara siang, malam, hujan, dan api unggun, bunyi saat menaruh objek, serta ukuran tembok dan domba yang disamakan dengan model lain. Iterasi 6 menambahkan mode **Petualangan** berisi 3 level dengan tema berbeda. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
+> **Versi terbaru: v0.8 (Iterasi 8)** menghadirkan fitur utama, **rumah mungil**: tutup sebuah tembok sampai kembali ke titik awalnya, dan tembok itu otomatis jadi rumah dengan atap, pintu, dan jendela yang menyala hangat saat malam. Tujuan level kini berupa tujuan suasana (bangun rumah, hiasi halamannya, lihat jendelanya menyala). Iterasi 7 membuat dunia terlihat dan terdengar utuh: tanah rumput yang warnanya tidak rata, jalan setapak berkelok dari kemah ke hutan, suara siang, malam, hujan, dan api unggun, bunyi saat menaruh objek, serta ukuran tembok dan domba yang disamakan dengan model lain. Iterasi 6 menambahkan mode **Petualangan** berisi 3 level dengan tema berbeda. Versi sebelumnya tetap tersedia, lihat [Versi](#versi).
 
 <p align="center">
   <img src="docs/screenshots/menu-utama.png" alt="Menu utama Tiny Haven" width="720">
@@ -148,13 +148,16 @@ Tantangan yang sudah selesai ikut tersimpan bersama dunia.
 - **Pengaturan**: layar penuh, VSync, kualitas bayangan, anti-aliasing, dan volume suara (Mati, 25%, 50%, 75%, 100%). Perubahan langsung berlaku dan diingat.
 - **Kredit**: tim pembuat dan sumber aset.
 
+Cara membangun rumah: pilih alat Tembok, klik titik-titik sudut, lalu klik di dekat titik pertama. Tembok menutup sendiri dan jadi rumah. Rumah butuh minimal 3 sudut dan luas sekitar 3 m2.
+
 Dunia tersimpan otomatis saat kamu kembali ke menu utama lewat menu jeda.
 
 ## Versi
 
 | Versi | Isi | Cara memakai |
 |---|---|---|
-| **v0.7** (terbaru, branch `main`) | Iterasi 7: tanah bernoise, jalan setapak, suara suasana dan efek, skala tembok dan domba disamakan, volume di Pengaturan | Unduh dari Releases, atau clone biasa |
+| **v0.8** (terbaru, branch `main`) | Iterasi 8: rumah mungil dari tembok tertutup (atap prosedural, pintu, jendela menyala), tujuan level berbasis suasana, atap berwarna sesuai tema | Unduh dari Releases, atau clone biasa |
+| **v0.7** | Iterasi 7: tanah bernoise, jalan setapak, suara suasana dan efek, skala tembok dan domba disamakan, volume di Pengaturan | Unduh dari Releases, atau clone biasa |
 | **v0.6.3** | Kamera bisa naik/turun (Page Up/Down atau Shift + Scroll) | `git checkout v0.6.3` |
 | **v0.6.2** | Kamera bisa diputar dengan Q / E, tema Mode Bebas mengikuti level | `git checkout v0.6.2` |
 | **v0.6.1** | Kode tema/level/lampu dari teman tim digabung: lampu memudar pelan, pohon gugur dan pinus per tema | `git checkout v0.6.1` |

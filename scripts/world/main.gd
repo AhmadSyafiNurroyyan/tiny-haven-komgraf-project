@@ -17,6 +17,11 @@ extends Node3D
 ## (soundscape.gd), serta skala tembok dan domba yang disamakan dengan model
 ## Kenney.
 ##
+## Iterasi 8 (rumah mungil): tembok yang ditutup kembali ke titik awalnya
+## otomatis jadi rumah (house_layout.gd, house_builder.gd). Rumah punya atap,
+## pintu, dan jendela yang menyala saat malam. Tujuan level kini berbasis
+## suasana: membangun rumah, menata halamannya, dan melihat jendelanya menyala.
+##
 ## Pemain masuk ke sini dari tombol Mulai atau Lanjutkan di menu utama.
 ## Suasananya disamakan dengan menu: malam ungu, bulan sabit, kunang-kunang,
 ## dan cahaya hangat dari api unggun serta lentera yang ditaruh pemain.
@@ -36,7 +41,7 @@ const GroundShader = preload("res://shaders/ground.gdshader")
 
 ## Urutan alat = urutan tombol di toolbar dan tombol angka 1-9.
 const TOOLS: Array[Dictionary] = [
-	{"id": "wall", "name": "Tembok", "desc": "Tembok batu: klik titik-titik, klik kanan untuk selesai"},
+	{"id": "wall", "name": "Tembok", "desc": "Tembok batu: klik titik-titik, klik kanan untuk selesai. Klik titik awal lagi untuk menutupnya jadi rumah"},
 	{"id": "tree", "name": "Pohon", "desc": "Pohon: bentuk dan ukuran diacak setiap ditaruh"},
 	{"id": "rock", "name": "Batu", "desc": "Batu, tunggul, dan tumpukan kayu"},
 	{"id": "plant", "name": "Tanaman", "desc": "Bunga dan jamur kecil"},
@@ -77,6 +82,8 @@ const PLACE_SOUNDS := {
 }
 ## Sisi tembok lebih panjang dari ini otomatis punya pintu (wall_builder.gd).
 const DOOR_MIN_LENGTH := 4.0
+## Alat yang objeknya dihitung sebagai "di halaman rumah" (event <alat>_near_house).
+const YARD_TOOLS: Array[String] = ["tree", "rock", "plant", "lantern", "campfire"]
 const BORDER_INNER := 27.0
 const BORDER_OUTER := 40.0
 const GRID_STEP := 0.5
@@ -125,6 +132,8 @@ func _ready() -> void:
 	add_child(cam_rig)
 	walls = WallBuilderScript.new()
 	add_child(walls)
+	walls.house_built.connect(_on_house_built)
+	walls.house_lit.connect(_on_house_lit)
 	placer = PropPlacer.new()
 	placer.tree_files = ThemeManager.current.tree_files()
 	add_child(placer)
@@ -195,6 +204,7 @@ func _ready() -> void:
 		weather.snap_to_target()
 	# Lampu yang dibuat sebelum jam diatur langsung disesuaikan, tidak memudar dulu.
 	placer.snap_lights()
+	walls.snap_lights()
 	select_tool(0)
 	_update_stats()
 	_update_world_info()
@@ -262,15 +272,58 @@ func _commit_wall() -> void:
 	var flat := PackedVector2Array()
 	for p in pts:
 		flat.append(Vector2(p.x, p.z))
-	for i in flat.size() - 1:
-		if flat[i].distance_to(flat[i + 1]) > DOOR_MIN_LENGTH:
-			LevelManager.report("door_built")
-			break
+	if walls.last_house != null:
+		# Setiap rumah pasti punya satu pintu, walau sisinya pendek.
+		LevelManager.report("door_built")
+	else:
+		for i in flat.size() - 1:
+			if flat[i].distance_to(flat[i + 1]) > DOOR_MIN_LENGTH:
+				LevelManager.report("door_built")
+				break
+		if flat.size() >= 4 and flat[0].distance_to(flat[flat.size() - 1]) <= HouseLayout.CLOSE_SNAP:
+			hud.show_toast("Tembok tertutup, tapi terlalu kecil atau kusut untuk jadi rumah")
 	if flat.size() >= 4 and flat[0].distance_to(flat[flat.size() - 1]) <= Challenges.CLOSE_DISTANCE:
 		for tent in placer.positions_of("tent"):
 			if Geometry2D.is_point_in_polygon(Vector2(tent.x, tent.z), flat):
 				LevelManager.report("fortress_built")
 				break
+
+# --- Rumah mungil (iterasi 8) ----------------------------------------------------
+
+## Dipanggil WallBuilder saat pemain menutup tembok jadi rumah. Level hanya
+## mendengar: kita melapor, LevelManager yang menghitung.
+func _on_house_built(house: HouseBuilder) -> void:
+	LevelManager.report("house_built")
+	soundscape.play("ting")
+	var text := "Rumah mungil jadi!"
+	if day_night.daylight > 0.5:
+		text += " Tunggu malam supaya jendelanya menyala."
+	hud.show_toast(text)
+	_complete("house")
+	# Objek yang sudah ada di halaman rumah ikut dihitung.
+	for tool_id in YARD_TOOLS:
+		for pos in placer.positions_of(tool_id):
+			if house.is_near(pos) and not _near_other_house(pos, house):
+				LevelManager.report(tool_id + "_near_house")
+
+func _on_house_lit(_house: HouseBuilder) -> void:
+	LevelManager.report("house_lit")
+	_complete("house_lit")
+
+## Objek baru yang ditaruh di halaman rumah dilaporkan sebagai <alat>_near_house.
+func _report_yard_prop(tool_id: String, p: Vector3) -> void:
+	if not YARD_TOOLS.has(tool_id):
+		return
+	for house in walls.houses():
+		if house.is_near(p):
+			LevelManager.report(tool_id + "_near_house")
+			return
+
+func _near_other_house(p: Vector3, except: HouseBuilder) -> bool:
+	for house in walls.houses():
+		if house != except and house.is_near(p):
+			return true
+	return false
 
 # --- Suasana malam ----------------------------------------------------------
 
@@ -448,6 +501,9 @@ func _on_left_click(p: Variant) -> void:
 		"wall":
 			walls.add_point(p)
 			soundscape.play("stone")
+			# Klik di titik awal menutup tembok, dan tembok tertutup langsung selesai.
+			if walls.is_closed():
+				_commit_wall()
 		"erase":
 			# Objek didahulukan; kalau tidak ada, coba hapus tembok terdekat.
 			if placer.erase_at(p) or walls.erase_near(p, PropPlacer.ERASE_RADIUS):
@@ -459,6 +515,7 @@ func _on_left_click(p: Variant) -> void:
 				soundscape.play(PLACE_SOUNDS.get(_tool_id(), "place"))
 				if PLACE_EVENTS.has(_tool_id()):
 					LevelManager.report(PLACE_EVENTS[_tool_id()])
+				_report_yard_prop(_tool_id(), p)
 	_update_stats()
 
 func _on_key(keycode: Key) -> void:

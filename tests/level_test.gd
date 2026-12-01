@@ -50,19 +50,21 @@ func _run() -> void:
 	world.select_tool(4)
 	_check(world._tool_id() != "fence", "level 1: alat Pagar terkunci")
 
-	world.select_tool(1)
-	for i in 6:
-		world._on_left_click(Vector3(-6 + i * 2.0, 0, 6))
-	world.select_tool(2)
-	for i in 4:
-		world._on_left_click(Vector3(-6 + i * 2.0, 0, -6))
+	# Level 1 (iterasi 8): bangun rumah, hiasi halamannya, lihat jendelanya menyala.
 	world.select_tool(0)
-	world._on_left_click(Vector3(-8, 0, 3))
-	world._on_left_click(Vector3(-8, 0, -3))
-	world._commit_wall()
-	world._on_left_click(Vector3(8, 0, -5))
-	world._on_left_click(Vector3(8, 0, 1))
-	world._commit_wall()
+	for corner in [Vector3(-3, 0, -3), Vector3(3, 0, -3), Vector3(3, 0, 3), Vector3(-3, 0, 3), Vector3(-3, 0, -3)]:
+		world._on_left_click(corner)
+	_check(world.walls.house_count() == 1, "level 1: tembok tertutup jadi rumah")
+	world.select_tool(1)
+	for z in [-2, 0, 2]:
+		world._on_left_click(Vector3(5, 0, z))
+	world.select_tool(2)
+	for z in [0, 2]:
+		world._on_left_click(Vector3(-5, 0, z))
+	world.day_night.set_time(0.0)
+	var house: HouseBuilder = world.walls.houses()[0]
+	house.snap_lights()
+	house._process(0.0)
 	_check(lm.is_completed("level_01"), "level 1 selesai setelah semua tujuan")
 	_check(lm.is_unlocked(1), "level 2 terbuka")
 	_check(lm.free_mode_tools().has("fence") and lm.free_mode_tools().has("campfire"),

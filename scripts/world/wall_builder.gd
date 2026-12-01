@@ -7,12 +7,22 @@ class_name WallBuilder
 # Iterasi 7: ukuran disamakan dengan model Kenney. Patokannya tenda Kenney
 # (tinggi 0,56 m). Tembok 0,78 m dengan pintu 0,65 m: pintu sedikit lebih
 # tinggi dari tenda, dan tembok tidak lagi terlihat raksasa.
+# Iterasi 8: tembok yang tertutup (titik terakhir kembali ke titik awal)
+# otomatis menjadi rumah. Tembok mendapat lubang pintu dan jendela dari
+# HouseLayout, lalu HouseBuilder menambahkan atap, kaca, dan lampu.
 
-const ROW_H := 0.13
-const ROWS := 6
-const THICK := 0.2
-const DOOR_W := 0.5
-const DOOR_ROWS := 5
+## Dikirim sekali saat tembok tertutup selesai dan jadi rumah (bukan saat
+## dunia dimuat dari simpanan, supaya tujuan level tidak terhitung dua kali).
+signal house_built(house: HouseBuilder)
+## Dikirim saat jendela salah satu rumah menyala penuh.
+signal house_lit(house: HouseBuilder)
+
+# Ukuran batu ada di HouseLayout supaya WallBuilder dan HouseBuilder sepakat.
+const ROW_H := HouseLayout.ROW_H
+const ROWS := HouseLayout.ROWS
+const THICK := HouseLayout.THICK
+const DOOR_W := HouseLayout.DOOR_W
+const DOOR_ROWS := HouseLayout.DOOR_ROWS
 ## Lebar batu acak (meter).
 const STONE_MIN := 0.18
 const STONE_MAX := 0.3
@@ -23,10 +33,28 @@ var _rng := RandomNumberGenerator.new()
 # Tembok yang sudah selesai: titik-titiknya (untuk disimpan) dan node-nya (untuk dihapus).
 var _finished: Array[PackedVector3Array] = []
 var _finished_nodes: Array[Node] = []
+# Rumah milik tiap tembok selesai (null kalau tembok itu bukan rumah).
+# Sejajar dengan _finished dan _finished_nodes.
+var _finished_houses: Array = []
+## Rumah dari commit() terakhir, null kalau tembok yang baru selesai bukan rumah.
+var last_house: HouseBuilder = null
+var _loading := false
 
 func add_point(p: Vector3) -> void:
+	# Klik dekat titik awal menutup tembok: titik itu menempel ke titik awal.
+	if points.size() >= 3 and _near_start(p):
+		p = points[0]
 	points.append(p)
 	_rebuild()
+
+## True kalau tembok yang sedang dibuat sudah tertutup (siap jadi rumah).
+func is_closed() -> bool:
+	return HouseLayout.is_closed(PackedVector3Array(points))
+
+func _near_start(p: Vector3) -> bool:
+	if points.is_empty():
+		return false
+	return Vector2(p.x, p.z).distance_to(Vector2(points[0].x, points[0].z)) <= HouseLayout.CLOSE_SNAP
 
 ## Hapus titik terakhir. Kalau tembok yang sedang dibuat sudah kosong,
 ## tembok terakhir yang sudah selesai ikut dihapus.
@@ -38,16 +66,34 @@ func undo() -> bool:
 	if _finished.size() > 0:
 		_finished.pop_back()
 		var node: Node = _finished_nodes.pop_back()
+		_finished_houses.pop_back()
 		if node:
-			node.queue_free()
+			node.queue_free()  # rumah adalah anak node ini, jadi ikut hilang
 		return true
 	return false
 
 func commit() -> void:
 	# Selesaikan tembok saat ini, mulai tembok baru.
+	last_house = null
+	# Ujung yang hampir menyentuh titik awal ditutup rapat (juga untuk simpanan lama).
+	if points.size() >= 4 and not is_closed() and _near_start(points[points.size() - 1]):
+		points[points.size() - 1] = points[0]
+		_rebuild()
 	if points.size() >= 2 and _mmi:
+		var house: HouseBuilder = null
+		var pts := PackedVector3Array(points)
+		if HouseLayout.is_valid(pts):
+			house = HouseBuilder.new()
+			house.name = "House"
+			_mmi.add_child(house)  # harus masuk tree dulu supaya NightLight menemukan siklus
+			house.build(pts)
+			house.lit.connect(func() -> void: house_lit.emit(house))
 		_finished.append(PackedVector3Array(points))
 		_finished_nodes.append(_mmi)
+		_finished_houses.append(house)
+		last_house = house
+		if house != null and not _loading:
+			house_built.emit(house)
 	points.clear()
 	_mmi = null
 
@@ -72,12 +118,29 @@ func erase_near(p: Vector3, radius: float) -> bool:
 	_finished.remove_at(best)
 	var node: Node = _finished_nodes[best]
 	_finished_nodes.remove_at(best)
+	_finished_houses.remove_at(best)
 	if node:
 		node.queue_free()
 	return true
 
 func wall_count() -> int:
 	return _finished.size() + (1 if points.size() >= 2 else 0)
+
+## Semua rumah yang sudah jadi.
+func houses() -> Array[HouseBuilder]:
+	var result: Array[HouseBuilder] = []
+	for house in _finished_houses:
+		if house != null and is_instance_valid(house):
+			result.append(house)
+	return result
+
+func house_count() -> int:
+	return houses().size()
+
+## Semua lampu rumah langsung ke tingkat nyala yang benar (tanpa memudar).
+func snap_lights() -> void:
+	for house in houses():
+		house.snap_lights()
 
 ## Data tembok untuk disimpan: daftar tembok, tiap tembok daftar titik [x, y, z].
 func to_data() -> Array:
@@ -93,6 +156,7 @@ func to_data() -> Array:
 	return result
 
 func load_data(data: Array) -> void:
+	_loading = true
 	for wall in data:
 		if not wall is Array:
 			continue
@@ -102,6 +166,7 @@ func load_data(data: Array) -> void:
 				points.append(Vector3(p[0], p[1], p[2]))
 		_rebuild()
 		commit()
+	_loading = false
 
 func _rebuild() -> void:
 	if _mmi:
@@ -112,8 +177,13 @@ func _rebuild() -> void:
 	_rng.seed = 12345  # seed tetap supaya batu tidak "berubah" tiap rebuild
 	var xforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
+	# Tembok tertutup yang sah dapat satu pintu dan jendela; tembok lain
+	# memakai aturan lama (pintu di tengah sisi yang panjang).
+	var pts := PackedVector3Array(points)
+	var house_layout: Dictionary = HouseLayout.layout(pts) if HouseLayout.is_valid(pts) else {}
 	for i in points.size() - 1:
-		_wall_segment(points[i], points[i + 1], xforms, colors)
+		var gaps := HouseLayout.gaps_for(i, HouseLayout.side_length(pts, i), house_layout)
+		_wall_segment(points[i], points[i + 1], xforms, colors, gaps)
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 1.0
@@ -128,26 +198,44 @@ func _rebuild() -> void:
 		mm.set_instance_transform(i, xforms[i])
 		mm.set_instance_color(i, colors[i])
 	_mmi = MultiMeshInstance3D.new()
+	# Salinan posisi batu untuk tes (MultiMesh tidak bisa dibaca di mode headless).
+	_mmi.set_meta("stones", xforms)
 	_mmi.multimesh = mm
 	add_child(_mmi)
 
-func _wall_segment(a: Vector3, b: Vector3, xf: Array[Transform3D], col: Array[Color]) -> void:
+func _wall_segment(a: Vector3, b: Vector3, xf: Array[Transform3D], col: Array[Color], gaps: Array) -> void:
 	var dir := b - a
 	var seg_len := dir.length()
 	if seg_len < 0.1:
 		return
 	dir /= seg_len
 	var angle := atan2(-dir.z, dir.x)
-	var door_mid := seg_len * 0.5 if seg_len > 4.0 else -1.0
 	for row in ROWS:
 		var t := _rng.randf_range(0.0, 0.08) if row % 2 == 0 else _rng.randf_range(0.1, 0.2)
 		while t < seg_len:
 			var w := _rng.randf_range(STONE_MIN, STONE_MAX)
 			w = minf(w, seg_len - t)
+			# Lubang (pintu, jendela): batu dipotong tepat di tepi lubang, dan
+			# batu yang jatuh di dalam lubang dilompati.
+			var inside_gap := false
+			for g in gaps:
+				if row < int(g["r0"]) or row > int(g["r1"]):
+					continue
+				if t + w <= float(g["a"]) or t >= float(g["b"]):
+					continue
+				if t < float(g["a"]):
+					w = float(g["a"]) - t
+				else:
+					t = float(g["b"])
+					inside_gap = true
+				break
+			if inside_gap:
+				continue
+			if w < 0.04:
+				t += w + 0.01
+				continue
 			var c := t + w * 0.5
 			t += w + 0.01
-			if door_mid > 0.0 and row < DOOR_ROWS and absf(c - door_mid) < DOOR_W * 0.5:
-				continue
 			var size := Vector3(w, ROW_H * _rng.randf_range(0.9, 1.0), THICK * _rng.randf_range(0.85, 1.0))
 			var bs := Basis(Vector3.UP, angle + _rng.randf_range(-0.05, 0.05)) * Basis.from_scale(size)
 			var pos := a + dir * c + Vector3(0, ROW_H * (row + 0.5), 0)

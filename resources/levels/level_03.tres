@@ -32,6 +32,13 @@ title = "Kumpulkan 3 domba di api unggun"
 event = "sheep_gathered"
 target = 1
 
+[sub_resource type="Resource" id="obj_4"]
+script = ExtResource("2_objective")
+id = "house_lanterns"
+title = "Terangi rumahmu dengan 2 lentera"
+event = "lantern_near_house"
+target = 2
+
 [resource]
 script = ExtResource("1_level")
 id = "level_03"
@@ -41,4 +48,4 @@ theme = ExtResource("3_theme")
 build_radius = 24.0
 tools = Array[String](["wall", "tree", "rock", "plant", "fence", "tent", "campfire", "lantern", "erase"])
 unlock_text = "Semua alat terbuka di Mode Bebas"
-objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3")])
+objectives = Array[ExtResource("2_objective")]([SubResource("obj_0"), SubResource("obj_1"), SubResource("obj_2"), SubResource("obj_3"), SubResource("obj_4")])

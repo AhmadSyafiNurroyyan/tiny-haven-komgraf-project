@@ -12,6 +12,8 @@ extends RefCounted
 signal completed(title: String)
 
 const LIST: Array[Dictionary] = [
+	{"id": "house", "title": "Bangun rumah mungil dari tembok tertutup"},
+	{"id": "house_lit", "title": "Lihat jendela rumahmu menyala di malam hari"},
 	{"id": "lanterns", "title": "Terangi kemah dengan 4 lentera"},
 	{"id": "forest", "title": "Tanam hutan kecil: 10 pohon"},
 	{"id": "fires", "title": "Nyalakan 2 api unggun"},
@@ -62,6 +64,8 @@ func evaluate(props: Array, walls: Array) -> void:
 
 	for wall in walls:
 		var pts := _to_points(wall)
+		if _is_house(wall):
+			mark("house")
 		if _has_door(pts):
 			mark("door")
 		if _is_closed(pts):
@@ -75,6 +79,13 @@ func to_data() -> Array:
 func load_data(data: Array) -> void:
 	for id in data:
 		done[str(id)] = true
+
+## Rumah = tembok tertutup yang sah menurut HouseLayout (luas cukup, tidak menyilang).
+func _is_house(wall: Array) -> bool:
+	var pts := PackedVector3Array()
+	for p in wall:
+		pts.append(Vector3(p[0], p[1], p[2]))
+	return HouseLayout.is_valid(pts)
 
 func _to_points(wall: Array) -> Array[Vector2]:
 	var pts: Array[Vector2] = []
