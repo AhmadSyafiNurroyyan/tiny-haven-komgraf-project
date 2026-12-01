@@ -75,7 +75,7 @@ func _run() -> void:
 
 	# Simpan lalu muat: jam, cuaca, tantangan ikut tersimpan.
 	world.save_world()
-	var done_before: int = world.challenges.done_count()
+	var done_before: Array = world.challenges.to_data()
 	world.queue_free()
 	await process_frame
 	gs.continue_requested = true
@@ -84,7 +84,13 @@ func _run() -> void:
 	await process_frame
 	_check(absf(world2.day_night.time_of_day - 23.0) < 0.1, "jam tersimpan")
 	_check(world2.weather.kind == Weather.Kind.RAIN, "cuaca tersimpan")
-	_check(world2.challenges.done_count() == done_before, "tantangan tersimpan")
+	# Semua tantangan yang selesai tetap selesai. Tantangan "jendela menyala" (iterasi 8)
+	# boleh bertambah, karena rumah yang dimuat saat malam langsung menyala.
+	var all_kept := true
+	for id in done_before:
+		if not world2.challenges.is_done(id):
+			all_kept = false
+	_check(all_kept, "tantangan tersimpan")
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE))
 	print("HASIL: ", "LULUS" if _failures.is_empty() else "GAGAL")

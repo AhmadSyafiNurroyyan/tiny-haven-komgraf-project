@@ -17,7 +17,7 @@ Urutan autoload di `project.godot` penting: `GameState`, lalu `ThemeManager`, la
 
 1. Di panel FileSystem Godot, klik kanan `resources/themes/`, pilih **New Resource**, cari **ThemeData**, lalu **Create**.
 2. Simpan, misalnya sebagai `resources/themes/sakura.tres`.
-3. Isi `id` (harus sama dengan nama file, yaitu `sakura`) dan `display_name`, lalu ubah nilainya di Inspector. Grupnya: Langit, Kabut, Matahari (warna, energi, arah), Bulan, Tanah, Cahaya sekitar (ambient dan glow), Aset yang disebar (`tree_scenes` untuk pohon tema ini), dan Cuaca (`snow` untuk mengganti hujan dengan salju).
+3. Isi `id` (harus sama dengan nama file, yaitu `sakura`) dan `display_name`, lalu ubah nilainya di Inspector. Grupnya: Langit, Kabut, Matahari (warna, energi, arah), Bulan, Tanah, Bangunan (`roof_color`, warna atap rumah), Cahaya sekitar (ambient dan glow), Aset yang disebar (`tree_scenes` untuk pohon tema ini), dan Cuaca (`snow` untuk mengganti hujan dengan salju).
    Setiap nilai punya versi siang dan malam, dan `DayNightCycle` mencampurnya lewat fungsi bantu seperti `theme.sky_top(daylight)`.
 4. Pasang tema itu ke sebuah level lewat kolom `theme` di LevelData. Mode Bebas otomatis memakai tema level tertinggi yang sudah terbuka.
 
@@ -41,8 +41,11 @@ Urutan autoload di `project.godot` penting: `GameState`, lalu `ThemeManager`, la
 | `tree_planted`, `rock_placed`, `plant_placed`, `fence_placed`, `tent_placed` | Objek dengan alat itu ditaruh |
 | `campfire_lit`, `lantern_lit` | Api unggun atau lentera ditaruh |
 | `wall_built` | Tembok selesai (klik kanan atau ganti alat) |
-| `door_built` | Tembok selesai dan salah satu sisinya lebih dari 4 m |
+| `door_built` | Tembok selesai dan salah satu sisinya lebih dari 4 m, atau tembok itu menjadi rumah (rumah pasti berpintu) |
 | `fortress_built` | Tembok tertutup (titik akhir dekat titik awal) mengurung tenda |
+| `house_built` | Tembok ditutup kembali ke titik awal dan menjadi rumah (iterasi 8) |
+| `tree_near_house`, `rock_near_house`, `plant_near_house`, `lantern_near_house`, `campfire_near_house` | Objek itu ditaruh di dalam atau sampai 3,5 m dari tembok rumah. Objek yang sudah ada di halaman saat rumah jadi ikut dihitung, tapi tidak dihitung dua kali oleh rumah kedua |
+| `house_lit` | Jendela sebuah rumah menyala penuh (malam tiba, atau dunia dimuat saat malam) |
 | `night_survived` | Jam melewati 06:00 |
 | `rain_seen` | Hujan atau salju mulai turun |
 | `sheep_gathered` | 3 domba berkumpul di api unggun saat malam |

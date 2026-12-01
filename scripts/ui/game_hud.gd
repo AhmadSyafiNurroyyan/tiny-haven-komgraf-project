@@ -23,6 +23,7 @@ const TOOLBAR_MARGIN := 6.0
 
 const CONTROLS_TEXT := """Klik kiri   taruh / titik tembok
 Klik kanan  selesai tembok / putar
+Klik awal   tutup tembok = rumah
 R           putar objek
 Z           undo
 Shift       kunci ke grid

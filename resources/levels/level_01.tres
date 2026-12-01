@@ -6,37 +6,37 @@
 
 [sub_resource type="Resource" id="obj_0"]
 script = ExtResource("2_objective")
-id = "trees"
-title = "Tanam 6 pohon"
-event = "tree_planted"
-target = 6
+id = "house"
+title = "Bangun rumah mungil pertamamu"
+event = "house_built"
+target = 1
 
 [sub_resource type="Resource" id="obj_1"]
 script = ExtResource("2_objective")
-id = "rocks"
-title = "Taruh 4 batu"
-event = "rock_placed"
-target = 4
+id = "yard_trees"
+title = "Tanam 3 pohon di halaman rumah"
+event = "tree_near_house"
+target = 3
 
 [sub_resource type="Resource" id="obj_2"]
 script = ExtResource("2_objective")
-id = "walls"
-title = "Bangun 2 tembok"
-event = "wall_built"
+id = "yard_rocks"
+title = "Hiasi halaman dengan 2 batu"
+event = "rock_near_house"
 target = 2
 
 [sub_resource type="Resource" id="obj_3"]
 script = ExtResource("2_objective")
-id = "door"
-title = "Buat tembok berpintu"
-event = "door_built"
+id = "glow"
+title = "Lihat jendela rumahmu menyala di malam hari"
+event = "house_lit"
 target = 1
 
 [resource]
 script = ExtResource("1_level")
 id = "level_01"
 title = "Padang Awal"
-intro = "Mulai dari padang kecil. Hanya ada tembok, pohon, dan batu."
+intro = "Mulai dari padang kecil. Tutup tembokmu jadi rumah mungil, lalu hiasi halamannya."
 theme = ExtResource("3_theme")
 build_radius = 14.0
 tools = Array[String](["wall", "tree", "rock", "erase"])
