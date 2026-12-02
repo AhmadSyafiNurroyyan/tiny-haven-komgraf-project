@@ -20,7 +20,8 @@ signal menu_requested
 signal restart_requested
 signal next_level_requested
 
-const TOOLBAR_BUTTON_SIZE := Vector2(108.0, 48.0)
+## Iterasi 9: tombol lebih tinggi supaya muat ikon di atas nama alat.
+const TOOLBAR_BUTTON_SIZE := Vector2(108.0, 72.0)
 const TOOLBAR_MARGIN := 6.0
 
 const INTRO_TEXT := "Tekan H untuk bantuan, V untuk memindah objek"
@@ -166,6 +167,7 @@ func _build_toolbar(tool_names: Array[String]) -> void:
 
 		var button := UiTheme.plate_button(tool_names[i], TOOLBAR_BUTTON_SIZE, 16, TOOLBAR_MARGIN)
 		button.pressed.connect(func() -> void: tool_selected.emit(i))
+		ToolbarIcons.apply(button, tool_names[i].to_lower())
 		slot.add_child(button)
 		bar.add_child(slot)
 		_tool_buttons.append(button)

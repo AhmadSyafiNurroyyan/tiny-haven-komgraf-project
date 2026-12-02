@@ -29,7 +29,9 @@ const ERASE_RADIUS := 1.2
 const ROTATE_STEP := PI / 8.0
 
 ## Iterasi 9: warna pratinjau saat bertabrakan (sama dengan PlacementCheck).
-const BLOCKED_RED := PlacementCheck.BAD_COLOR
+## Warna pratinjau saat bertabrakan. Alfanya lebih tinggi dari
+## PlacementCheck.BAD_COLOR karena pratinjau sendiri sudah setengah transparan.
+const BLOCKED_RED := Color(1.0, 0.18, 0.22, 0.9)
 
 ## Daftar model untuk setiap alat. Alat "wall" dan "erase" tidak punya model
 ## karena ditangani terpisah (wall_builder.gd dan erase_at()).
@@ -259,9 +261,14 @@ func set_ghost_blocked(blocked: bool) -> void:
 		_blocked_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_apply_overlay(_ghost, _blocked_mat if blocked else null)
 
+## Material merah menggantikan material model (material_override), bukan
+## ditumpuk di atasnya, supaya warna asli model tidak membuat merahnya pucat.
 func _apply_overlay(node: Node, mat: Material) -> void:
 	if node is GeometryInstance3D:
-		(node as GeometryInstance3D).material_overlay = mat
+		var geo := node as GeometryInstance3D
+		geo.material_override = mat
+		# Saat merah, pratinjau dibuat lebih pekat supaya tidak tercampur warna rumput.
+		geo.transparency = 0.15 if mat else 0.5
 	for child in node.get_children():
 		_apply_overlay(child, mat)
 
