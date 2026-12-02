@@ -21,7 +21,7 @@ extends CanvasLayer
 
 const TITLE := "TINY HAVEN"
 const SUBTITLE := "A COZY MINIATURE WORLD BUILDER"
-const VERSION_TEXT := "Iterasi 7 - Prototipe"
+const VERSION_TEXT := "Versi Final"
 
 const CREDITS_TEAM: Array[String] = [
 	"Rusdiansyah Alief Prasetya",

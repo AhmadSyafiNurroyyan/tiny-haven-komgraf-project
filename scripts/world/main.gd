@@ -102,6 +102,8 @@ var day_night: DayNightCycle
 var weather: Weather
 var soundscape: Soundscape
 var footpath: Footpath
+## Iterasi 9: mode Pilih (V) untuk menyorot, memindah, dan memutar objek.
+var picker: ObjectPicker
 var challenges := Challenges.new()
 var sheep: Array[Sheep] = []
 ## Level yang sedang dimainkan. null = Mode Bebas.
@@ -218,6 +220,7 @@ func _ready() -> void:
 			"res://scripts/ui/debug_panel.gd"]:
 		add_child(load(script_path).new())
 	_build_pond()
+	_setup_picker()
 	# Lampu yang dibuat sebelum jam diatur langsung disesuaikan, tidak memudar dulu.
 	placer.snap_lights()
 	walls.snap_lights()
@@ -365,6 +368,9 @@ func _setup_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color("3a2060")
 	env.fog_density = 0.012
+	# Kabut hanya untuk dunia. Tanpa ini kabut juga menutupi langit, sehingga
+	# bulan sabit dan bintang dari night_sky.gdshader tidak terlihat.
+	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.15
 	env.adjustment_contrast = 1.05
@@ -500,6 +506,10 @@ func _inside_build_area(p: Vector3) -> bool:
 	return Vector2(p.x, p.z).length() <= build_radius
 
 func _unhandled_input(e: InputEvent) -> void:
+	# Saat mode Pilih aktif, klik dan gerak mouse diurus ObjectPicker,
+	# jadi pratinjau alat bangun tidak ikut bergerak atau menaruh objek.
+	if picker and picker.active and (e is InputEventMouseMotion or e is InputEventMouseButton):
+		return
 	if e is InputEventMouseMotion:
 		_cursor = _ground_point(e.position)
 		placer.update_cursor(_cursor)
@@ -634,6 +644,41 @@ func _update_sheep() -> void:
 		if not _sheep_reported:
 			_sheep_reported = true
 			LevelManager.report("sheep_gathered")
+
+# --- Pilih dan pindah objek (iterasi 9) ----------------------------------------
+
+## ObjectPicker bekerja pada anak-anak PropPlacer (objek yang sudah ditaruh)
+## dan memakai tembok untuk cek tabrakan saat objek dipindah.
+func _setup_picker() -> void:
+	picker = ObjectPicker.new()
+	picker.name = "ObjectPicker"
+	picker.walls_provider = walls
+	add_child(picker)
+	picker.objects_root = picker.get_path_to(placer)
+	picker.mode_changed.connect(_on_pick_mode_changed)
+	picker.object_moved.connect(_on_object_moved)
+
+func _on_pick_mode_changed(active: bool) -> void:
+	if active:
+		if _tool_id() == "wall":
+			_commit_wall()
+		# Sembunyikan pratinjau supaya tidak ikut tersorot sebagai objek.
+		placer.update_cursor(null)
+		_wall_marker.visible = false
+		hud.show_toast("Mode Pilih: klik objek, R putar, V keluar", 3.0)
+	else:
+		placer.update_cursor(_cursor)
+		_update_wall_marker()
+		hud.show_toast("Mode Bangun")
+
+## Catatan objek ikut diperbarui supaya posisi dan rotasi baru ikut tersimpan.
+func _on_object_moved(node: Node3D, _from: Vector3, to: Vector3) -> void:
+	if node.has_meta("record"):
+		var record: Dictionary = node.get_meta("record")
+		record["pos"] = [to.x, to.y, to.z]
+		record["rot"] = node.rotation.y
+	soundscape.play("place")
+	_update_stats()
 
 ## Penanda kecil di bawah kursor saat alat Tembok aktif.
 func _update_wall_marker() -> void:
