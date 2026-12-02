@@ -10,6 +10,8 @@ class_name WallBuilder
 # Iterasi 8: tembok yang tertutup (titik terakhir kembali ke titik awal)
 # otomatis menjadi rumah. Tembok mendapat lubang pintu dan jendela dari
 # HouseLayout, lalu HouseBuilder menambahkan atap, kaca, dan lampu.
+# Iterasi 9: get_wall_segments() dan distance_to_walls() untuk pratinjau
+# tabrakan (PropPlacer) dan domba yang tidak menembus tembok.
 
 ## Dikirim sekali saat tembok tertutup selesai dan jadi rumah (bukan saat
 ## dunia dimuat dari simpanan, supaya tujuan level tidak terhitung dua kali).
@@ -39,6 +41,10 @@ var _finished_houses: Array = []
 ## Rumah dari commit() terakhir, null kalau tembok yang baru selesai bukan rumah.
 var last_house: HouseBuilder = null
 var _loading := false
+
+func _ready() -> void:
+	# Iterasi 9: domba mencari tembok lewat grup ini.
+	add_to_group("wall_builder")
 
 func add_point(p: Vector3) -> void:
 	# Klik dekat titik awal menutup tembok: titik itu menempel ke titik awal.
@@ -125,6 +131,30 @@ func erase_near(p: Vector3, radius: float) -> bool:
 
 func wall_count() -> int:
 	return _finished.size() + (1 if points.size() >= 2 else 0)
+
+## Iterasi 9: semua sisi tembok (selesai + yang sedang dibuat) sebagai
+## pasangan [Vector3 awal, Vector3 akhir]. Formatnya sama dengan yang diminta
+## PlacementCheck.overlaps_walls(). Dipakai domba dan pratinjau tabrakan.
+func get_wall_segments() -> Array:
+	var result: Array = []
+	var all_walls: Array = _finished.duplicate()
+	if points.size() >= 2:
+		all_walls.append(PackedVector3Array(points))
+	for wall in all_walls:
+		for i in wall.size() - 1:
+			result.append([wall[i], wall[i + 1]])
+	return result
+
+## Iterasi 9: jarak (meter, bidang XZ) dari titik p ke sisi tembok terdekat.
+## 9999 kalau belum ada tembok.
+func distance_to_walls(p: Vector3) -> float:
+	var target := Vector2(p.x, p.z)
+	var best := 9999.0
+	for seg in get_wall_segments():
+		var a := Vector2(seg[0].x, seg[0].z)
+		var b := Vector2(seg[1].x, seg[1].z)
+		best = minf(best, target.distance_to(Geometry2D.get_closest_point_to_segment(target, a, b)))
+	return best
 
 ## Semua rumah yang sudah jadi.
 func houses() -> Array[HouseBuilder]:

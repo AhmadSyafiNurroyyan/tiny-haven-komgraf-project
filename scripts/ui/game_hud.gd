@@ -11,6 +11,8 @@ extends CanvasLayer
 ##   Esc          - menu jeda: lanjut, simpan, pengaturan, ke menu utama
 ##
 ## Gaya visual diambil dari UiTheme supaya sama dengan menu utama.
+## Iterasi 9: tombol V (pilih/pindah objek) di daftar kontrol dan bantuan
+## singkat yang muncul sebentar saat permainan dimulai.
 
 signal tool_selected(index: int)
 signal save_requested
@@ -21,9 +23,13 @@ signal next_level_requested
 const TOOLBAR_BUTTON_SIZE := Vector2(108.0, 48.0)
 const TOOLBAR_MARGIN := 6.0
 
+const INTRO_TEXT := "Tekan H untuk bantuan, V untuk memindah objek"
+const INTRO_SECONDS := 7.0
+
 const CONTROLS_TEXT := """Klik kiri   taruh / titik tembok
 Klik kanan  selesai tembok / putar
 Klik awal   tutup tembok = rumah
+V           pilih / pindah objek
 R           putar objek
 Z           undo
 Shift       kunci ke grid
@@ -38,7 +44,13 @@ C           ganti cuaca
 J           daftar tujuan
 F5          simpan
 H           sembunyikan bantuan
-Esc         jeda"""
+Esc         jeda
+
+-- Mode foto & debug --
+P           mode foto (tanpa HUD)
+Enter/F12   ambil foto (di mode foto)
+F3          panel debug grafis"""
+
 
 var _tool_buttons: Array[Button] = []
 var _stats_label: Label
@@ -64,6 +76,7 @@ func build(tool_names: Array[String]) -> void:
 	_build_toolbar(tool_names)
 	_build_challenges()
 	_build_toast()
+	show_toast(INTRO_TEXT, INTRO_SECONDS)  # Iterasi 9: bantuan singkat di awal
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
@@ -217,13 +230,14 @@ func set_challenges(items: Array, heading: String = "Tantangan santai") -> void:
 func set_stats(prop_count: int, wall_count: int) -> void:
 	_stats_label.text = "Objek: %d   Tembok: %d" % [prop_count, wall_count]
 
-func show_toast(text: String) -> void:
+## hold = berapa detik pesan tampil penuh sebelum memudar (Iterasi 9: bisa diatur).
+func show_toast(text: String, hold: float = 1.4) -> void:
 	_toast.text = text
 	if _toast_tween:
 		_toast_tween.kill()
 	_toast.modulate.a = 1.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(1.4)
+	_toast_tween.tween_interval(hold)
 	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
 
 func is_paused() -> bool:

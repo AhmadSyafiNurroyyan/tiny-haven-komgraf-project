@@ -4,6 +4,8 @@ class_name Sheep
 ## Iterasi 7: domba dikecilkan supaya tidak lebih tinggi dari tenda Kenney.
 ## Bentuknya tetap dibuat dengan ukuran lama, lalu seluruh node diskalakan.
 const SIZE := 0.6
+## Iterasi 9: jarak minimum (meter) domba dari sisi tembok.
+const WALL_CLEARANCE := 0.5
 
 var target := Vector3.ZERO
 var speed := 0.45
@@ -12,6 +14,8 @@ var wait := 0.0
 ## Iterasi 5: titik kumpul (api unggun terdekat) saat malam. null = jalan bebas.
 var gather_point: Variant = null
 var _body: MeshInstance3D
+## Iterasi 9: ditemukan lewat grup "wall_builder" (didaftarkan WallBuilder).
+var _walls: WallBuilder
 
 func _ready() -> void:
 	scale = Vector3.ONE * SIZE
@@ -19,6 +23,7 @@ func _ready() -> void:
 	_body.scale = Vector3(1, 0.85, 1.3)
 	_part(_sphere(0.14), Color(0.2, 0.18, 0.18), Vector3(0, 0.5, 0.42))  # kepala (+Z = depan)
 	target = position
+	_walls = get_tree().get_first_node_in_group("wall_builder") as WallBuilder
 
 func _sphere(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
@@ -45,7 +50,16 @@ func _process(delta: float) -> void:
 	if d.length() < 0.1:
 		_pick_next_target()
 		return
-	position += d.normalized() * speed * delta
+	var step := d.normalized() * speed * delta
+	# Iterasi 9: jangan melangkah lebih dekat ke tembok kalau sudah terlalu dekat.
+	# Kalau sedang terjebak di dekat tembok, boleh melangkah menjauh.
+	if _walls != null and is_instance_valid(_walls):
+		var next_dist := _walls.distance_to_walls(position + step)
+		if next_dist < WALL_CLEARANCE and next_dist < _walls.distance_to_walls(position):
+			_pick_next_target()
+			wait = 0.5
+			return
+	position += step
 	rotation.y = lerp_angle(rotation.y, atan2(d.x, d.z), delta * 4.0)
 	_body.position.y = 0.35 + absf(sin(Time.get_ticks_msec() * 0.01)) * 0.03
 

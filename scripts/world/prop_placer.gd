@@ -11,6 +11,9 @@ extends Node3D
 ##
 ## Lentera dan api unggun ikut membawa sumber cahaya (OmniLight3D),
 ## sehingga pemain bisa "melukis" cahaya hangat di malam hari.
+##
+## Iterasi 9: pratinjau merah saat posisi bertabrakan (is_blocked), pencarian
+## objek (find_near), dan pemindahan objek lewat catatannya (move_prop).
 
 const NATURE_DIR := "res://assets/model/nature/"
 const FIRE_SOUND := "res://assets/audio/fire.wav"
@@ -24,6 +27,9 @@ const ERASE_RED := Color("ff3f6a")
 ## Jarak maksimum (meter) dari kursor ke objek yang bisa dihapus.
 const ERASE_RADIUS := 1.2
 const ROTATE_STEP := PI / 8.0
+
+## Iterasi 9: warna pratinjau saat bertabrakan (sama dengan PlacementCheck).
+const BLOCKED_RED := PlacementCheck.BAD_COLOR
 
 ## Daftar model untuk setiap alat. Alat "wall" dan "erase" tidak punya model
 ## karena ditangani terpisah (wall_builder.gd dan erase_at()).
@@ -61,6 +67,10 @@ var _fire_sound: AudioStream
 var lights_on := true
 ## Iterasi 6: model pohon dari tema aktif (ThemeData.tree_scenes). Kosong = MODELS.
 var tree_files: Array[String] = []
+## Iterasi 9: diisi main.gd supaya pratinjau tahu posisi tembok.
+var walls: WallBuilder
+var _ghost_blocked := false
+var _blocked_mat: StandardMaterial3D
 
 func _ready() -> void:
 	_rng.randomize()
@@ -95,6 +105,7 @@ func _roll_variant() -> void:
 	_ghost.scale = Vector3.ONE * _ghost_scale
 	_ghost.rotation.y = _ghost_rotation
 	_ghost.visible = false
+	_ghost_blocked = false  # Iterasi 9: ghost baru belum punya lapisan merah
 	add_child(_ghost)
 
 func rotate_ghost(direction: int) -> void:
@@ -109,6 +120,7 @@ func update_cursor(point: Variant) -> void:
 		_ghost.visible = on_ground
 		if on_ground:
 			_ghost.position = point
+			set_ghost_blocked(is_blocked(point))  # Iterasi 9: merah kalau bertabrakan
 	if tool_id == "erase":
 		_erase_marker.visible = on_ground
 		if on_ground:
@@ -117,7 +129,8 @@ func update_cursor(point: Variant) -> void:
 # --- Menaruh, menghapus, undo ----------------------------------------------
 
 func place(point: Vector3) -> bool:
-	if _ghost_file == "":
+	# Iterasi 9: posisi merah (bertabrakan) tidak boleh dipakai.
+	if _ghost_file == "" or is_blocked(point):
 		return false
 	place_record({
 		"tool": tool_id,
@@ -216,6 +229,62 @@ func load_data(data: Array) -> void:
 	for record in data:
 		if record is Dictionary:
 			place_record(record)
+
+# --- Iterasi 9: tabrakan, pencarian, dan pemindahan objek ------------------
+
+## True kalau titik terlalu dekat dengan objek lain atau dengan tembok.
+## Aturannya memakai PlacementCheck, sama dengan ObjectPicker.
+## ignore dipakai saat memindahkan objek, supaya tidak menabrak dirinya sendiri.
+func is_blocked(point: Vector3, ignore: Node3D = null) -> bool:
+	var r := PlacementCheck.tool_radius(tool_id)
+	for node in _placed:
+		if node == ignore:
+			continue
+		var d := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if d < r + PlacementCheck.object_radius(node):
+			return true
+	if walls != null and PlacementCheck.overlaps_walls(point, r, walls.get_wall_segments()):
+		return true
+	return false
+
+## Pratinjau jadi merah saat posisinya tidak boleh dipakai.
+func set_ghost_blocked(blocked: bool) -> void:
+	if _ghost == null or blocked == _ghost_blocked:
+		return
+	_ghost_blocked = blocked
+	if _blocked_mat == null:
+		_blocked_mat = StandardMaterial3D.new()
+		_blocked_mat.albedo_color = BLOCKED_RED
+		_blocked_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_blocked_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_apply_overlay(_ghost, _blocked_mat if blocked else null)
+
+func _apply_overlay(node: Node, mat: Material) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).material_overlay = mat
+	for child in node.get_children():
+		_apply_overlay(child, mat)
+
+## Objek terdekat dari titik (bidang XZ), atau null kalau tidak ada dalam radius.
+func find_near(point: Vector3, radius: float = 1.0) -> Node3D:
+	var best: Node3D = null
+	var best_dist := radius
+	for node in _placed:
+		var d := Vector2(node.position.x - point.x, node.position.z - point.z).length()
+		if d < best_dist:
+			best_dist = d
+			best = node
+	return best
+
+## Pindahkan dan putar objek lewat catatannya, supaya tersimpan saat Save.
+func move_prop(node: Node3D, new_pos: Vector3, new_rot: float) -> void:
+	if not _placed.has(node):
+		return
+	node.position = new_pos
+	node.rotation.y = new_rot
+	var record: Dictionary = node.get_meta("record")
+	record["pos"] = [new_pos.x, new_pos.y, new_pos.z]
+	record["rot"] = new_rot
 
 # --- Pembuat model ----------------------------------------------------------
 

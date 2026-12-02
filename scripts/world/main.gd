@@ -22,6 +22,9 @@ extends Node3D
 ## pintu, dan jendela yang menyala saat malam. Tujuan level kini berbasis
 ## suasana: membangun rumah, menata halamannya, dan melihat jendelanya menyala.
 ##
+## Iterasi 10 (polesan dan presentasi): efek tilt-shift miniatur (M), mode foto
+## tanpa HUD (P), panel debug grafis (F3), dan kolam air dengan efek Fresnel.
+##
 ## Pemain masuk ke sini dari tombol Mulai atau Lanjutkan di menu utama.
 ## Suasananya disamakan dengan menu: malam ungu, bulan sabit, kunang-kunang,
 ## dan cahaya hangat dari api unggun serta lentera yang ditaruh pemain.
@@ -30,6 +33,7 @@ extends Node3D
 ##   1-9 pilih alat | Klik kiri taruh | Klik kanan selesai tembok / putar
 ##   R putar | Z undo | Shift kunci grid | F5 simpan | Esc jeda
 ##   T kecepatan waktu | C ganti cuaca | J daftar tantangan
+##   M tilt-shift | P mode foto | F3 panel debug
 ##   Q/E atau klik tengah + geser putar kamera | PgUp/PgDn atau Shift+Scroll miringkan | Scroll zoom | WASD/Panah geser kamera
 
 const CameraRigScript = preload("res://scripts/world/camera_rig.gd")
@@ -117,6 +121,11 @@ var _fireflies: CPUParticles3D
 var _was_raining := false
 var _sheep_reported := false
 
+# Iterasi 10: wireframe di panel debug hanya tersedia untuk mesh yang dibuat
+# setelah flag ini aktif, jadi dipanggil sedini mungkin.
+func _init() -> void:
+	RenderingServer.set_debug_generate_wireframes(true)
+
 func _ready() -> void:
 	_setup_mode()
 	_setup_environment()
@@ -153,6 +162,7 @@ func _ready() -> void:
 
 	hud = GameHud.new()
 	add_child(hud)
+	hud.add_to_group("hud")  # Iterasi 10: HUD disembunyikan oleh mode foto
 	var names: Array[String] = []
 	for tool in TOOLS:
 		names.append(tool["name"])
@@ -202,6 +212,12 @@ func _ready() -> void:
 		weather.auto_change = false
 		weather.set_kind(clampi(GameState.debug_weather, 0, Weather.LABELS.size() - 1) as Weather.Kind)
 		weather.snap_to_target()
+	# Iterasi 10: tilt-shift (M), mode foto (P), panel debug (F3), dan kolam air.
+	for script_path in ["res://scripts/world/tilt_shift_layer.gd",
+			"res://scripts/ui/photo_mode.gd",
+			"res://scripts/ui/debug_panel.gd"]:
+		add_child(load(script_path).new())
+	_build_pond()
 	# Lampu yang dibuat sebelum jam diatur langsung disesuaikan, tidak memudar dulu.
 	placer.snap_lights()
 	walls.snap_lights()
@@ -435,6 +451,15 @@ func _build_starter_camp() -> void:
 	placer.place_record({"tool": "tent", "file": "tent_detailedOpen.glb", "pos": [0.0, 0.0, -0.5], "rot": 0.26, "scale": 1.0})
 	placer.place_record({"tool": "lantern", "file": "lantern", "pos": [-2.5, 0.0, 2.0], "rot": 0.0, "scale": 1.0})
 	placer.place_record({"tool": "lantern", "file": "lantern", "pos": [4.0, 0.0, 2.5], "rot": 0.0, "scale": 1.0})
+
+## Iterasi 10: kolam kecil berair (shaders/water.gdshader, scripts/world/pond.gd).
+## Posisi di dalam area bangun Level 1 (14 m). Geser kalau menimpa jalan setapak.
+func _build_pond() -> void:
+	var pond := Pond.new()
+	pond.name = "Pond"
+	pond.radius = 2.0
+	pond.position = Vector3(-7.0, 0.03, -6.0)
+	add_child(pond)
 
 # --- Alat -------------------------------------------------------------------
 
