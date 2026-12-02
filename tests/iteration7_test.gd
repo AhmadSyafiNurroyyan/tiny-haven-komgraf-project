@@ -20,6 +20,11 @@ func _run() -> void:
 	var gs = root.get_node("GameState")
 	gs.save_path = TEST_SAVE
 	gs.continue_requested = false
+	# Kemajuan level pemain tidak boleh ikut memengaruhi tes: kalau Level 3
+	# sudah terbuka, Mode Bebas bertema salju dan suara hujan sengaja dimatikan.
+	var lm = root.get_node("LevelManager")
+	lm.progress_path = "user://test_progress_i7.json"
+	lm.load_progress()
 	var world: Node = load("res://scenes/world/main.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
